@@ -25,6 +25,12 @@ const muteMusic=$('#mute-music');
 if(muteMusic)muteMusic.checked=audio.musicMuted;
 muteMusic?.addEventListener('change',()=>audio.setMusicMuted(muteMusic.checked));
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
+const autoPlay=$('#auto-play'),autoIndicator=$('#auto-indicator');
+function setAuto(enabled){
+  auto=enabled;autoPlay.checked=enabled;autoIndicator.hidden=!enabled;
+}
+autoPlay.addEventListener('change',()=>setAuto(autoPlay.checked));
+setAuto(false);
 function menuState(mode){
   state=mode; menu.hidden=mode==='playing';
   nowPlaying.setVisible(mode==='playing');
@@ -50,7 +56,7 @@ function pause(){
 }
 function restartRun(){
   if(!game)return;
-  game.reset();audio.seek(0);last=0;auto=false;play();
+  game.reset();audio.seek(0);last=0;play();
 }
 function lane(n){
   if(state!=='playing')return;
@@ -71,8 +77,8 @@ function processEvents(){
     else if(kind===6)audio.cue('arrival');
   }
 }
-bindInput({lane,refill,pause,restart:restartRun,blur:()=>{if(state==='playing')pause();},
-  autoplay:()=>{if(debug&&state==='playing')auto=!auto;}});
+bindInput({lane:n=>{if(!auto)lane(n);},refill,pause,restart:restartRun,blur:()=>{if(state==='playing')pause();},
+  autoplay:()=>{if(debug&&state==='playing')setAuto(!auto);}});
 primary.addEventListener('click',()=>state==='ready'?play():state==='paused'?play():null);
 restart.addEventListener('click',restartRun);
 $('#pause').addEventListener('click',pause);$('#refill').addEventListener('click',refill);
@@ -82,6 +88,7 @@ function frame(now){
   if(state==='playing'){
     game.update(dt);
     if(auto){
+      if(game.ammo<=45 && game.refill===0)game.request_refill();
       const h=game.houses();
       for(let i=0;i<h.length;i+=4){
         if(h[i+3]===0&&h[i+2]<=game.beat){lane(h[i+1]);break;}

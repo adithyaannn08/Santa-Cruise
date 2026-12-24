@@ -42,6 +42,10 @@
     <p id="menu-copy">Deliver gifts across a snow-covered world. Match each colored tile to the bright line, then press its matching lane.</p>
     <button id="primary" disabled>Loading village…</button>
     <button id="restart" class="secondary" hidden>Restart run</button>
+    <label class="music-option" for="auto-play">
+      <span><strong>Auto play</strong><small>Play deliveries and request refills automatically</small></span>
+      <input id="auto-play" type="checkbox" aria-label="Auto play">
+    </label>
     <label class="music-option" for="mute-music">
       <span><strong>Mute music</strong><small>Santa, elf and bells stay audible</small></span>
       <input id="mute-music" type="checkbox" aria-label="Mute music">
@@ -58,9 +62,9 @@
     <div class="panel-foot"><span>✦</span> ENDLESS RHYTHM RUN</div>
   </div>
 </div>
-<div class="controls"><button id="pause" aria-label="Pause game">Ⅱ</button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button></div>
+<div class="controls"><button id="pause" aria-label="Pause game">Ⅱ</button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button><span id="auto-indicator" hidden>AUTO</span></div>
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>
