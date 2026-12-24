@@ -286,7 +286,7 @@ export function createScene(container,models) {
       o.material=Array.isArray(o.material)?o.material.map(ownMaterial):ownMaterial(o.material);
     });
     scene.add(g);g.visible=false;
-    return {g,smoke,lane,id:-1,fadeMaterials,alpha:1};
+    return {g,smoke,lane,id:-1,fadeMaterials,alpha:1,spawnTime:0};
   }
   for(let lane=0;lane<4;lane++) for(let i=0;i<5;i++) pool.push(houseEntry(lane));
   const strikeRings=C.lanes.map((phi,lane)=>{
@@ -455,15 +455,18 @@ export function createScene(container,models) {
       let e=pool.find(p=>p.id===id);
       if(!e) e=pool.find(p=>p.lane===lane&&!active.has(p)&&!flat.some((v,k)=>k%4===0&&v===p.id));
       if(!e) continue;
-      e.id=id; active.add(e); e.g.visible=true;
+      if(e.id!==id){e.id=id;e.spawnTime=time;}
+      active.add(e); e.g.visible=true;
       const theta=(target-beat)*C.radiansPerBeat, phi=C.lanes[lane];
       if(status===0){
         const ring=strikeRings[lane];
         ring.material.opacity=Math.max(ring.material.opacity,.82+.18*Math.exp(-Math.abs(target-beat)*2));
       }
-      // Keep the house moving past the sleigh, then fade it before recycling.
-      const progress=Math.max(0,Math.min(1,(beat-target-.65)/2.1));
-      const alpha=1-progress*progress*(3-2*progress);
+      // Fade in from the horizon and fade out after passing the sleigh.
+      const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+      const arrival=smooth((5.1-(target-beat))/1.8)*smooth((time-e.spawnTime)/.7);
+      const departure=1-smooth((beat-target-.65)/2.1);
+      const alpha=arrival*departure;
       if(Math.abs(alpha-e.alpha)>.002 || (alpha===1 && e.alpha!==1)){
         for(const f of e.fadeMaterials){
           f.mat.opacity=f.opacity*alpha;
@@ -479,7 +482,7 @@ export function createScene(container,models) {
       p.y=C.radius+(p.y-C.radius)*flatten;
       e.g.position.copy(p);e.g.quaternion.setFromUnitVectors(up,normal);
       if(status===0 && target-beat>=0 && target-beat<nearest){
-        nearest=target-beat;deliveryLight.color.set(C.colors[lane]);deliveryLight.intensity=12;
+        nearest=target-beat;deliveryLight.color.set(C.colors[lane]);deliveryLight.intensity=12*alpha;
         deliveryLight.position.copy(new T.Vector3(...C.house.chimneyOffset).applyQuaternion(e.g.quaternion).add(p));
       }
       const a=e.smoke.geometry.attributes.position;
