@@ -3,6 +3,7 @@ import {loadModels} from './js/models.js';
 import {createScene} from './js/scene.js';
 import {createEffects} from './js/effects.js';
 import {Audio} from './js/audio.js';
+import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js';
 import {createTimingGuide} from './js/timing.js';
 import {bindInput} from './js/input.js';
@@ -11,12 +12,22 @@ const $=s=>document.querySelector(s);
 const menu=$('#menu'), primary=$('#primary'), restart=$('#restart');
 const debug=new URLSearchParams(location.search).get('debug')==='1';
 const audio=new Audio(), hud=createHud(), timingGuide=createTimingGuide();
+const nowPlaying=createNowPlaying();
+audio.onTrack=track=>nowPlaying.show(track);
+document.querySelectorAll('[data-volume]').forEach(input=>{
+  const key=input.dataset.volume,output=document.querySelector('#'+key+'-volume-value');
+  input.value=audio.volumes[key];output.textContent=input.value+'%';
+  input.addEventListener('input',()=>{
+    output.textContent=input.value+'%';audio.setVolume(key,input.value);
+  });
+});
 const muteMusic=$('#mute-music');
 if(muteMusic)muteMusic.checked=audio.musicMuted;
 muteMusic?.addEventListener('change',()=>audio.setMusicMuted(muteMusic.checked));
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
 function menuState(mode){
   state=mode; menu.hidden=mode==='playing';
+  nowPlaying.setVisible(mode==='playing');
   $('.controls').hidden=mode!=='playing'; $('.timing-guide').hidden=mode!=='playing';
   if(mode==='paused'){
     $('#menu-title').textContent='Paused';
@@ -76,7 +87,7 @@ function frame(now){
         if(h[i+3]===0&&h[i+2]<=game.beat){lane(h[i+1]);break;}
       }
     }
-    processEvents();audio.tick(game.beat,game.speed,dt);
+    processEvents();
   }
   const houses=game.houses();
   view.sync(houses,game.beat,elapsed);

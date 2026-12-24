@@ -1,7 +1,8 @@
 export function bindInput({lane,refill,pause,restart,autoplay,blur}) {
   const keys={KeyD:0,KeyF:1,KeyJ:2,KeyK:3};
   addEventListener('keydown',e=>{
-    if(e.repeat)return;
+    if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+    if(e.code==='Space'&&e.target?.closest?.('button'))return;
     if(e.code in keys){e.preventDefault();lane(keys[e.code]);}
     else if(e.code==='Space'){e.preventDefault();refill();}
     else if(e.code==='Escape'){e.preventDefault();pause();}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
@@ -28,6 +28,13 @@
 <button data-lane="3" aria-label="Gold chimney"><i></i></button>
 </nav>
 </div>
+<aside id="now-playing" class="now-playing" hidden aria-label="Music player">
+  <button class="track-tab" aria-label="Toggle now playing card" aria-expanded="false">♫</button>
+  <div class="track-card" aria-live="polite" aria-atomic="true">
+    <div class="track-status">Up next</div><strong class="track-title"></strong>
+    <span class="track-artist"></span><small class="track-count"></small>
+  </div>
+</aside>
 <div id="menu" class="menu">
   <div class="panel">
     <div class="eyebrow"><span class="line"></span> CHRISTMAS EVE · ARCADE</div>
@@ -39,12 +46,21 @@
       <span><strong>Mute music</strong><small>Santa, elf and bells stay audible</small></span>
       <input id="mute-music" type="checkbox" aria-label="Mute music">
     </label>
+    <fieldset class="volume-controls">
+      <legend>Volume</legend>
+      <label for="main-volume"><span>Main volume</span><output id="main-volume-value"></output></label>
+      <input id="main-volume" data-volume="main" type="range" min="0" max="100" step="1">
+      <label for="music-volume"><span>Music volume</span><output id="music-volume-value"></output></label>
+      <input id="music-volume" data-volume="music" type="range" min="0" max="100" step="1">
+      <label for="surround-volume"><span>Surrounding volume</span><output id="surround-volume-value"></output></label>
+      <input id="surround-volume" data-volume="surround" type="range" min="0" max="100" step="1">
+    </fieldset>
     <div class="panel-foot"><span>✦</span> ENDLESS RHYTHM RUN</div>
   </div>
 </div>
 <div class="controls"><button id="pause" aria-label="Pause game">Ⅱ</button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button></div>
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
-<script type="module" src="main.js?v=2"></script>
+<script type="module" src="main.js?v=3"></script>
 </body>
 </html>

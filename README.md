@@ -1,6 +1,6 @@
 # Santa Cruise
 
-An endless third-person Christmas rhythm arcade game. Rust owns the beat clock, seeded house sequence, judgment, speed, combo, ammunition and refill timer. Three.js renders the world and Web Audio plays the public-domain carol excerpt.
+An endless third-person Christmas rhythm arcade game. Rust owns the beat clock, seeded house sequence, judgment, speed, combo, ammunition and refill timer. Three.js renders the world and Web Audio mixes the supplied playlist and game sounds.
 
 ## Run
 
@@ -41,7 +41,6 @@ A hit within 110 ms is Perfect and within 220 ms is Good. A wrong press costs sp
 - `src/game.rs` contains the Rust timing and game rules. The base tempo is 100 BPM, speed ranges from 0.70 to 1.60, and updates are capped at 50 ms.
 - `js/config.js` contains the planet radius, lane angles, radians per beat, colors, model size, scale, rotation, position and chimney offset.
 - `js/scene.js` and `js/village.js` contain the camera, lighting and scenery. The camera adapts to narrower viewports.
-- `js/audio.js` schedules the melody from the game clock. The score excerpt is from **ANTIOCH**, Lowell Mason, *The Lutheran Hymnary* (1913), no. 201, p. 206, in the public domain. The score attribution is documented by [Learn to Play Recorder](https://learntoplayrecorder.com/songs/book1/chapter9/joy-to-the-world). Octave doubling and bell partials provide the synthesized timbre.
 
 ## Assets
 
@@ -55,7 +54,13 @@ Three.js 0.180.0 is vendored under `vendor/three` with its license. No bundler o
 
 ## Implementation choices
 
-A shuffled four-lane bag gives each lane a fair introduction and prevents long repetitions. The beat clock advances in Rust at the current speed. Audio uses a short lookahead and an eased playback rate. The game pauses on window blur and visibility loss. The public-domain score excerpt is looped with octave doubling and bell overtones. The provided ZIP contained fonts, so no commercial song recording is used.
+A shuffled four-lane bag gives each lane a fair introduction and prevents long repetitions. The beat clock advances in Rust at the current speed. The game pauses on window blur and visibility loss. Playlist tracks play at their original speed, independently of the game clock.
+
+## Music and volume
+
+The seven supplied recordings are listed in `js/music.js` and stored in `audio/music/`. Playback cycles through the list with a 3.5-second preview before each track. The right-side card shows **Up next** and **Now playing** and can be reopened with its music button. Playback and the preview timer pause with the game. The recordings remain subject to their original licenses.
+
+The menu provides separate main, music and surrounding volume sliders. Surrounding volume controls Santa, the elf, the jingle ambience and game effects. Settings are saved locally.
 
 The menu's **Mute music** setting is saved locally. It silences the soundtrack while keeping Santa's voice, the elf and the jingle bells audible. Santa speaks at each multiple of ten in the combo.
 

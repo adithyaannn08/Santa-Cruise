@@ -1,37 +1,42 @@
 import { REFILL_SECONDS, courierFlight } from './courier.js';
-/* Melody from ANTIOCH, The Lutheran Hymnary (1913), no. 201.
-   Public-domain tune, Lowell Mason. Quarter-note beat units. */
-const phrase=[
-  [72,1.5],[71,.5],[69,1],[67,1],[65,1],[64,1],[62,1],[60,1],
-  [67,1],[69,1],[69,1],[71,1],[71,1],[72,2]
-];
-let pos=0;
-const notes=phrase.map(([m,d])=>{const n={m,at:pos,d};pos+=d;return n;});
-const length=pos;
+import { MusicPlayer } from './music.js';
 export class Audio {
   constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.filter=null;this.lastBeat=0;
     this.samples=null;this.ambience=null;this.elfSource=null;this.elfPan=null;
     this.elfToken=0;this.refillRemaining=0;this.santaSource=null;this.santaToken=0;
-    this.musicBus=null;this.ducked=false;
+    this.musicBus=null;this.surroundBus=null;this.player=null;this.onTrack=null;this.ducked=false;
+    this.volumes={main:70,music:55,surround:75};
+    try{
+      const saved=JSON.parse(localStorage.getItem('santa-cruise-volumes')||'{}');
+      for(const key of Object.keys(this.volumes)){
+        if(Number.isFinite(saved[key]))this.volumes[key]=Math.max(0,Math.min(100,saved[key]));
+      }
+    }catch{}
     try{this.musicMuted=localStorage.getItem('santa-cruise-music-muted')==='true';}
     catch{this.musicMuted=false;}
   }
   async start(){
     if(!this.ctx){
       const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-      this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=.23;
+      this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=this.volumes.main/100;
       this.filter=this.ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=12000;
       this.bus.connect(this.filter);this.filter.connect(this.ctx.destination);
       this.musicBus=this.ctx.createGain();
-      this.musicBus.gain.value=this.musicMuted?0:1;this.musicBus.connect(this.bus);
+      this.musicBus.gain.value=this.musicMuted?0:this.volumes.music/100;
+      this.musicBus.connect(this.bus);
+      this.surroundBus=this.ctx.createGain();this.surroundBus.gain.value=this.volumes.surround/100;
+      this.surroundBus.connect(this.bus);
+      this.player=new MusicPlayer(this.ctx,this.musicBus,track=>this.onTrack?.(track));
     }
-    await this.ctx.resume();
+    const resume=this.ctx.resume();
+    this.player.play();
+    await resume;
     if(!this.samples)this.samples=this.loadSamples();
     this.samples.then(({bells})=>{
       if(bells&&!this.ambience&&this.ctx.state==='running')this.startAmbience(bells);
     });
   }
-  pause(){if(this.ctx?.state==='running') this.ctx.suspend();}
+  pause(){this.player?.pause();if(this.ctx?.state==='running') this.ctx.suspend();}
   seek(beat=0){
     this.next=beat;this.lastBeat=beat;this.stopElf();this.stopSanta();
   }
@@ -40,10 +45,20 @@ export class Audio {
     try{localStorage.setItem('santa-cruise-music-muted',String(this.musicMuted));}catch{}
     this.updateMusicLevel();
   }
+  setVolume(key,value){
+    if(!(key in this.volumes))return;
+    this.volumes[key]=Math.max(0,Math.min(100,Number(value)||0));
+    try{localStorage.setItem('santa-cruise-volumes',JSON.stringify(this.volumes));}catch{}
+    if(!this.ctx)return;
+    const now=this.ctx.currentTime;
+    if(key==='main')this.bus.gain.setTargetAtTime(this.volumes.main/100,now,.045);
+    if(key==='surround')this.surroundBus.gain.setTargetAtTime(this.volumes.surround/100,now,.045);
+    if(key==='music')this.updateMusicLevel();
+  }
   updateMusicLevel(){
     if(!this.musicBus)return;
     const now=this.ctx.currentTime,g=this.musicBus.gain;
-    g.cancelScheduledValues(now);g.setTargetAtTime(this.musicMuted ? 0 : this.ducked ? .55 : 1,now,.045);
+    g.cancelScheduledValues(now);g.setTargetAtTime(this.musicMuted ? 0 : this.volumes.music/100*(this.ducked ? .55 : 1),now,.045);
   }
   stopSanta(){
     this.santaToken++;
@@ -60,7 +75,7 @@ export class Audio {
     gain.gain.exponentialRampToValueAtTime(.95,now+.025);
     gain.gain.setValueAtTime(.95,now+Math.max(.03,santa.duration-.06));
     gain.gain.exponentialRampToValueAtTime(.0001,now+santa.duration);
-    source.connect(gain);gain.connect(this.bus);this.santaSource=source;
+    source.connect(gain);gain.connect(this.surroundBus);this.santaSource=source;
     this.ducked=true;this.updateMusicLevel();
     source.onended=()=>{
       source.disconnect();gain.disconnect();
@@ -99,7 +114,7 @@ export class Audio {
     source.buffer=buffer;source.loop=true;
     gain.gain.setValueAtTime(.0001,this.ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(.14,this.ctx.currentTime+.8);
-    source.connect(gain);gain.connect(this.bus);source.start();this.ambience=source;
+    source.connect(gain);gain.connect(this.surroundBus);source.start();this.ambience=source;
   }
   stopElf(){
     this.elfToken++;this.refillRemaining=0;
@@ -120,7 +135,7 @@ export class Audio {
     gain.gain.exponentialRampToValueAtTime(.90,now+.045);
     gain.gain.setValueAtTime(.90,now+Math.max(.05,this.refillRemaining-.10));
     gain.gain.exponentialRampToValueAtTime(.0001,now+this.refillRemaining);
-    source.connect(gain);gain.connect(pan);pan.connect(this.bus);
+    source.connect(gain);gain.connect(pan);pan.connect(this.surroundBus);
     this.elfSource=source;this.elfPan=pan;
     source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect();
       if(this.elfSource===source){this.elfSource=null;this.elfPan=null;}};
@@ -134,38 +149,6 @@ export class Audio {
       this.elfPan.pan.setTargetAtTime(Math.max(-.9,Math.min(.9,flight.x/15)),this.ctx.currentTime,.08);
     }
   }
-  tone(m,t,d,volume,type='sine',bell=false){
-    if(!this.ctx)return;
-    const c=this.ctx, f=440*Math.pow(2,(m-69)/12);
-    const partials=bell?[[1,1],[2,.36],[3,.14],[4.12,.07]]:[[1,1]];
-    for(const [ratio,amp] of partials){
-      const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f*ratio;
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*amp),t+.009);
-      g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.04,d));
-      o.connect(g);g.connect(this.musicBus);o.start(t);o.stop(t+d+.02);
-    }
-  }
-  tick(beat,speed,dt){
-    if(!this.ctx||this.ctx.state!=='running')return;
-    this.speed+=(speed-this.speed)*Math.min(1,dt*4);
-    const rate=100*this.speed/60, now=this.ctx.currentTime;
-    if(beat<this.lastBeat||this.next<beat-.12)this.next=beat;
-    this.lastBeat=beat;
-    while(this.next<beat+rate*.09){
-      const phase=((this.next%length)+length)%length;
-      const n=notes.find(n=>Math.abs(n.at-phase)<.001);
-      if(n){
-        const t=now+Math.max(0,(this.next-beat)/rate);
-        this.tone(n.m,t,Math.min(.8,n.d/rate*.87),.24,'sine',true);
-        this.tone(n.m-12,t,Math.min(.9,n.d/rate*.9),.14,'triangle');
-      }
-      // Advance to the next score onset, including fractional beats.
-      const base=this.next-phase;
-      const following=notes.find(n=>n.at>phase+.0001);
-      this.next=following?base+following.at:base+length;
-      if(this.next<=beat-.2) this.next=beat;
-    }
-  }
   cue(kind){
     if(!this.ctx||this.ctx.state!=='running')return;
     const t=this.ctx.currentTime+.005;
@@ -175,7 +158,7 @@ export class Audio {
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
     s.buffer=b;f.type='bandpass';f.frequency.value=kind==='miss'?250:kind==='arrival'?2400:1400;
-    g.gain.value=.13;s.connect(f);f.connect(g);g.connect(this.bus);s.start(t);
+    g.gain.value=.13;s.connect(f);f.connect(g);g.connect(this.surroundBus);s.start(t);
     if(kind==='miss'){
       this.filter.frequency.cancelScheduledValues(t);this.filter.frequency.setValueAtTime(950,t);
       this.filter.frequency.exponentialRampToValueAtTime(12000,t+.55);
