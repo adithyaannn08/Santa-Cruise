@@ -94,7 +94,7 @@ export function createScene(container,models) {
   const terrainFrame=new T.Group();terrainFrame.scale.y=flatten;
   terrainFrame.position.y=C.radius*(1-flatten);scene.add(terrainFrame);
   const world=new T.Group();terrainFrame.add(world);
-  const groundGeo=new T.SphereGeometry(C.radius,192,112);
+  let groundGeo=new T.SphereGeometry(C.radius,192,112);
   const pos=groundGeo.attributes.position, colors=[];
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
@@ -104,11 +104,28 @@ export function createScene(container,models) {
     colors.push(c.r,c.g,c.b);
   }
   groundGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3)); groundGeo.computeVertexNormals();
+  // Cylindrical UVs around the flight axis keep snow detail even at the top
+  // of the globe. Split the seam per triangle before tiling the maps.
+  groundGeo=groundGeo.toNonIndexed();
+  const snowPosAttr=groundGeo.attributes.position;
+  const snowUV=new Float32Array(snowPosAttr.count*2);
+  for(let i=0;i<snowPosAttr.count;i+=3){
+    const angles=[0,1,2].map(j=>Math.atan2(-snowPosAttr.getZ(i+j),snowPosAttr.getY(i+j))/(Math.PI*2)+.5);
+    for(let j=1;j<3;j++){
+      if(angles[j]-angles[0]>.5)angles[j]-=1;
+      if(angles[j]-angles[0]<-.5)angles[j]+=1;
+    }
+    for(let j=0;j<3;j++){
+      snowUV[(i+j)*2]=snowPosAttr.getX(i+j)/(2*C.radius)+.5;
+      snowUV[(i+j)*2+1]=angles[j];
+    }
+  }
+  groundGeo.setAttribute('uv',new T.BufferAttribute(snowUV,2));
   // The supplied snow maps share UVs and tiling. Only the color map uses sRGB.
   const textureLoader=new T.TextureLoader();
   function snowTexture(file,color=false){
     const tex=textureLoader.load(new URL('../textures/'+file,import.meta.url).href);
-    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(20,10);
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(10,32);
     tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     tex.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
     return tex;
