@@ -58,18 +58,33 @@ export function createScene(container,models) {
   scene.add(new T.HemisphereLight(0xc6e5ff,0x6d78a4,2.05));
   const sun=new T.DirectionalLight(0xc5e5ff,2.5); sun.position.set(-20,65,-35); scene.add(sun);
   const warm=new T.DirectionalLight(0xffb96e,1.05); warm.position.set(15,50,25); scene.add(warm);
+  const skyLoader=new T.TextureLoader();
+  const curtainMap=skyLoader.load(new URL('../textures/aurora-curtain.png',import.meta.url).href);
+  const variationMap=skyLoader.load(new URL('../textures/aurora-variation.png',import.meta.url).href);
+  variationMap.wrapS=variationMap.wrapT=T.RepeatWrapping;
   const sky=new T.Mesh(new T.SphereGeometry(230,32,20),new T.ShaderMaterial({
-    side:T.BackSide, uniforms:{time:{value:0}},
+    side:T.BackSide, uniforms:{time:{value:0},curtain:{value:curtainMap},variation:{value:variationMap}},
     vertexShader:'varying vec3 p; void main(){p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:`varying vec3 p; uniform float time;
+    fragmentShader:`varying vec3 p; uniform float time; uniform sampler2D curtain; uniform sampler2D variation;
+    float mirrorRepeat(float x){return 1.0-abs(mod(x,2.0)-1.0);}
+    float auroraLight(vec3 c){return max(0.0,c.g-max(c.r,c.b)*.88-.045);}
     void main(){
       vec3 d=normalize(p); float h=d.y+.26;
       vec3 col=mix(vec3(.035,.095,.19),vec3(.006,.012,.047),smoothstep(-.12,.38,h));
-      float wave=sin(d.x*13.0+time*.14)+.4*sin(d.x*29.0-time*.1);
-      float ribbon=exp(-abs(h-.29-wave*.035)*27.0);
-      float rays=.6+.4*sin(d.x*165.0+sin(d.x*41.0)*3.0);
-      col+=vec3(.025,.36,.19)*ribbon*(.35+.65*rays);
-      col+=vec3(.15,.035,.23)*exp(-abs(h-.43+wave*.022)*24.0)*.55;
+      float az=atan(d.x,-d.z), elev=d.y;
+      float drift=sin(az*4.2+time*.19)*.07+sin(az*9.1-time*.13)*.025;
+      float v=(elev+.085)*2.05+drift;
+      float base=-.065+.028*sin(az*5.4+time*.19)+.014*sin(az*12.0-time*.12);
+      float envelope=smoothstep(base,base+.075,elev)*(1.0-smoothstep(.37,.62,elev));
+      float rays=.76+.17*sin(az*145.0+2.0*sin(az*24.0+time*.2))+.07*sin(az*310.0-time*.3);
+      vec3 a=texture2D(curtain,vec2(mirrorRepeat(az*.88+time*.012+.42),clamp(v,0.0,1.0))).rgb;
+      vec3 b=texture2D(curtain,vec2(mirrorRepeat(az*.65-time*.009+1.17),clamp(v*.83+.15,0.0,1.0))).rgb;
+      vec3 grain=texture2D(variation,vec2(az*.23+time*.003,elev*.65+.4)).rgb;
+      float primary=auroraLight(a)*envelope*rays;
+      float secondary=auroraLight(b)*envelope*rays*smoothstep(.01,.26,elev);
+      vec3 green=mix(vec3(.025,.64,.26),vec3(.035,.40,.62),grain.r);
+      col+=green*primary*1.55;
+      col+=mix(vec3(.19,.055,.47),vec3(.48,.10,.38),grain.g)*secondary*1.4;
       gl_FragColor=vec4(col,1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -89,7 +104,14 @@ export function createScene(container,models) {
   starsGeo.setAttribute('position',new T.Float32BufferAttribute(starPos,3));
   const stars=new T.Points(starsGeo,new T.PointsMaterial({color:0xdceeff,size:.22,transparent:true,opacity:.9,sizeAttenuation:true}));
   scene.add(stars);
-  const moon=ball(0xd5f3ff,-25,48,-95,4,4,4,0x8daaba); scene.add(moon);
+  // The supplied moon is a transparent billboard facing the camera.
+  const moonMap=skyLoader.load(new URL('../textures/moon.png',import.meta.url).href);
+  moonMap.colorSpace=T.SRGBColorSpace;
+  const moon=new T.Sprite(new T.SpriteMaterial({map:moonMap,transparent:true,depthWrite:false,toneMapped:false}));
+  moon.position.set(-25,48,-95);moon.scale.set(11,11,1);scene.add(moon);
+  const moonHalo=new T.Sprite(new T.SpriteMaterial({map:glowMap,color:0x99caff,transparent:true,
+    opacity:.30,blending:T.AdditiveBlending,depthWrite:false}));
+  moonHalo.position.copy(moon.position);moonHalo.scale.set(23,23,1);scene.add(moonHalo);
   const flatten=C.worldFlatten;
   const terrainFrame=new T.Group();terrainFrame.scale.y=flatten;
   terrainFrame.position.y=C.radius*(1-flatten);scene.add(terrainFrame);
