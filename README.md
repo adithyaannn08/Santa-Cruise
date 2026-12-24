@@ -57,6 +57,8 @@ Three.js 0.180.0 is vendored under `vendor/three` with its license. No bundler o
 
 A shuffled four-lane bag gives each lane a fair introduction and prevents long repetitions. The beat clock advances in Rust at the current speed. Audio uses a short lookahead and an eased playback rate. The game pauses on window blur and visibility loss. The public-domain score excerpt is looped with octave doubling and bell overtones. The provided ZIP contained fonts, so no commercial song recording is used.
 
+The menu's **Mute music** setting is saved locally. It silences the soundtrack while keeping Santa's voice, the elf and the jingle bells audible. Santa speaks at each multiple of ten in the combo.
+
 ## Resupply courier
 
 The supplied `models/elf.glb` appears during a refill, sings while carrying the supply crates to the sleigh, then flies away with neon jet exhaust. The eight-second delivery pauses with the game. A quiet jingle-bell loop plays during active play. The supplied recordings are in `audio/` and remain subject to their original licenses. The elf's size and orientation are adjustable in `js/config.js`. Drag the scene to inspect the sleigh from either side.

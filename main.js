@@ -11,6 +11,9 @@ const $=s=>document.querySelector(s);
 const menu=$('#menu'), primary=$('#primary'), restart=$('#restart');
 const debug=new URLSearchParams(location.search).get('debug')==='1';
 const audio=new Audio(), hud=createHud(), timingGuide=createTimingGuide();
+const muteMusic=$('#mute-music');
+if(muteMusic)muteMusic.checked=audio.musicMuted;
+muteMusic?.addEventListener('change',()=>audio.setMusicMuted(muteMusic.checked));
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
 function menuState(mode){
   state=mode; menu.hidden=mode==='playing';
@@ -38,7 +41,12 @@ function restartRun(){
   if(!game)return;
   game.reset();audio.seek(0);last=0;auto=false;play();
 }
-function lane(n){if(state==='playing')game.press_lane(n);}
+function lane(n){
+  if(state!=='playing')return;
+  const before=game.combo;
+  game.press_lane(n);
+  if(game.combo>before && game.combo%10===0)audio.santaVoice();
+}
 function refill(){if(state==='playing')game.request_refill();}
 function processEvents(){
   const ev=game.drain_events();
@@ -65,7 +73,7 @@ function frame(now){
     if(auto){
       const h=game.houses();
       for(let i=0;i<h.length;i+=4){
-        if(h[i+3]===0&&h[i+2]<=game.beat){game.press_lane(h[i+1]);break;}
+        if(h[i+3]===0&&h[i+2]<=game.beat){lane(h[i+1]);break;}
       }
     }
     processEvents();audio.tick(game.beat,game.speed,dt);

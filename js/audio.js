@@ -11,7 +11,10 @@ const length=pos;
 export class Audio {
   constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.filter=null;this.lastBeat=0;
     this.samples=null;this.ambience=null;this.elfSource=null;this.elfPan=null;
-    this.elfToken=0;this.refillRemaining=0;
+    this.elfToken=0;this.refillRemaining=0;this.santaSource=null;this.santaToken=0;
+    this.musicBus=null;this.ducked=false;
+    try{this.musicMuted=localStorage.getItem('santa-cruise-music-muted')==='true';}
+    catch{this.musicMuted=false;}
   }
   async start(){
     if(!this.ctx){
@@ -19,6 +22,8 @@ export class Audio {
       this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=.23;
       this.filter=this.ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=12000;
       this.bus.connect(this.filter);this.filter.connect(this.ctx.destination);
+      this.musicBus=this.ctx.createGain();
+      this.musicBus.gain.value=this.musicMuted?0:1;this.musicBus.connect(this.bus);
     }
     await this.ctx.resume();
     if(!this.samples)this.samples=this.loadSamples();
@@ -27,7 +32,42 @@ export class Audio {
     });
   }
   pause(){if(this.ctx?.state==='running') this.ctx.suspend();}
-  seek(beat=0){this.next=beat;this.lastBeat=beat;this.stopElf();}
+  seek(beat=0){
+    this.next=beat;this.lastBeat=beat;this.stopElf();this.stopSanta();
+  }
+  setMusicMuted(muted){
+    this.musicMuted=Boolean(muted);
+    try{localStorage.setItem('santa-cruise-music-muted',String(this.musicMuted));}catch{}
+    this.updateMusicLevel();
+  }
+  updateMusicLevel(){
+    if(!this.musicBus)return;
+    const now=this.ctx.currentTime,g=this.musicBus.gain;
+    g.cancelScheduledValues(now);g.setTargetAtTime(this.musicMuted ? 0 : this.ducked ? .55 : 1,now,.045);
+  }
+  stopSanta(){
+    this.santaToken++;
+    if(this.santaSource){try{this.santaSource.stop();}catch{} this.santaSource=null;}
+    this.ducked=false;this.updateMusicLevel();
+  }
+  async santaVoice(){
+    if(!this.ctx||!this.samples)return;
+    this.stopSanta();
+    const token=this.santaToken,{santa}=await this.samples;
+    if(!santa||token!==this.santaToken||this.ctx.state!=='running')return;
+    const c=this.ctx,source=c.createBufferSource(),gain=c.createGain(),now=c.currentTime;
+    source.buffer=santa;gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.95,now+.025);
+    gain.gain.setValueAtTime(.95,now+Math.max(.03,santa.duration-.06));
+    gain.gain.exponentialRampToValueAtTime(.0001,now+santa.duration);
+    source.connect(gain);gain.connect(this.bus);this.santaSource=source;
+    this.ducked=true;this.updateMusicLevel();
+    source.onended=()=>{
+      source.disconnect();gain.disconnect();
+      if(this.santaSource===source){this.santaSource=null;this.ducked=false;this.updateMusicLevel();}
+    };
+    source.start(now);
+  }
   async loadSamples(){
     const decode=async path=>{
       try {
@@ -36,10 +76,11 @@ export class Audio {
         return await this.ctx.decodeAudioData(await response.arrayBuffer());
       }catch(e){console.warn('Could not load audio',path,e);return null;}
     };
-    const [elf,bells]=await Promise.all([
-      decode('../audio/elf-singing.mp3'),decode('../audio/soft-jingle-bells.mp3')
+    const [elf,bells,santa]=await Promise.all([
+      decode('../audio/elf-singing.mp3'),decode('../audio/soft-jingle-bells.mp3'),
+      decode('../audio/santa-ho-ho-ho.mp3')
     ]);
-    return {elf,bells:bells?this.smoothLoop(bells):null};
+    return {elf,bells:bells?this.smoothLoop(bells):null,santa};
   }
   smoothLoop(buffer){
     const c=this.ctx,fade=Math.min(Math.floor(c.sampleRate*.08),Math.floor(buffer.length/8));
@@ -101,7 +142,7 @@ export class Audio {
       const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f*ratio;
       g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*amp),t+.009);
       g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.04,d));
-      o.connect(g);g.connect(this.bus);o.start(t);o.stop(t+d+.02);
+      o.connect(g);g.connect(this.musicBus);o.start(t);o.stop(t+d+.02);
     }
   }
   tick(beat,speed,dt){

@@ -78,3 +78,17 @@ p{color:#d6e5f1;font-size:15px;line-height:1.6;margin:0 0 23px}
 .ammo{padding:0;right:28px;bottom:20px}
 .ammo .micro,.combo .script{text-shadow:0 2px 4px #111626,0 0 10px #4a210c}
 @media(max-width:800px){.ammo{right:8px;bottom:8px}.speed{gap:6px}}
+
+.music-option{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:14px;padding:11px 12px;border:1px solid #b7d4ef44;border-radius:9px;
+  color:#f5e3bd;cursor:pointer;background:#0b1b3099}
+.music-option strong,.music-option small{display:block}
+.music-option strong{font-size:14px}
+.music-option small{font-size:11px;color:#b6c9db;margin-top:3px}
+.music-option input{appearance:none;width:38px;height:22px;flex:none;border-radius:20px;
+  background:#354860;border:1px solid #b7d4ef66;position:relative;cursor:pointer}
+.music-option input::after{content:"";position:absolute;width:14px;height:14px;top:3px;left:3px;
+  background:#d1deea;border-radius:50%;transition:transform .15s}
+.music-option input:checked{background:#a96529;border-color:#ffdc93}
+.music-option input:checked::after{transform:translateX(16px);background:#fff1c7}
+.music-option input:focus-visible{outline:2px solid #fff1ac;outline-offset:3px}
