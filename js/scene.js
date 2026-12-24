@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { createClouds } from './clouds.js';
+import { REFILL_SECONDS, courierFlight } from './courier.js';
 import { CONFIG as C, surface } from './config.js';
 import { mesh, block, makeGift } from './models.js';
 const sphere=new T.SphereGeometry(1,12,10), cone=new T.ConeGeometry(1,1,9);
@@ -340,7 +341,17 @@ export function createScene(container,models) {
   const jet=new T.Points(jetGeo,new T.PointsMaterial({map:glowMap,vertexColors:true,
     size:.18,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false}));
   courier.add(jet);
-  let previousRefill=0,exitStart=-Infinity;
+  // Small glowing notes mark the elf's singing throughout the delivery.
+  const noteCanvas=document.createElement('canvas');noteCanvas.width=noteCanvas.height=64;
+  const noteCtx=noteCanvas.getContext('2d');
+  noteCtx.fillStyle='#fff2b4';noteCtx.font='bold 46px sans-serif';
+  noteCtx.textAlign='center';noteCtx.textBaseline='middle';noteCtx.fillText('♪',32,34);
+  const noteMap=new T.CanvasTexture(noteCanvas);noteMap.colorSpace=T.SRGBColorSpace;
+  const songNotes=Array.from({length:8},()=>{
+    const note=new T.Sprite(new T.SpriteMaterial({map:noteMap,transparent:true,depthWrite:false,
+      blending:T.AdditiveBlending,toneMapped:false}));
+    note.renderOrder=31;courier.add(note);return note;
+  });
   const crate=new T.Group(); crate.add(block(0x9d632e,0,0,0,.8,.8,.8));
   const sign=document.createElement('canvas');sign.width=256;sign.height=128;
   const ctx=sign.getContext('2d');ctx.fillStyle='#eac580';ctx.fillRect(0,0,256,128);
@@ -392,29 +403,24 @@ export function createScene(container,models) {
   function update(beat,ammo,wobble,time,refill=0) {
     positionCamera();
     world.rotation.x=beat*C.radiansPerBeat;
-    if(previousRefill>0 && refill===0)exitStart=time;
-    if(refill>0)exitStart=-Infinity;
-    previousRefill=refill;
-    const exiting=refill===0 && time-exitStart<1.25;
-    courier.visible=refill>0||exiting;
+    courier.visible=refill>0;
     crate.visible=refill>0;
     if(courier.visible){
-      const t=refill>0?1-refill/3:Math.min(1,(time-exitStart)/1.25);
-      const ease=t*t*(3-2*t);
-      if(!exiting){
-        courier.position.set(-12*(1-ease)-.8*ease,46.3+Math.sin(t*Math.PI)*1.3,-14*(1-ease)+.4*ease);
-        const dx=11.2,dz=14.4;
-        courier.rotation.y=Math.atan2(-dx,-dz);
-        courier.rotation.z=Math.sin(time*7)*.035;
-        const carry=new T.Vector3(0,.72,-.56).applyQuaternion(courier.quaternion).add(courier.position);
-        const drop=Math.max(0,Math.min(1,(t-.68)/.32));
-        crate.position.copy(carry).lerp(new T.Vector3(0,47.25,.9),drop*drop*(3-2*drop));
-        crate.rotation.y=courier.rotation.y*(1-drop);
-        crate.scale.setScalar(.73-.13*drop);
-      }else{
-        courier.position.set(-.8-12*ease,46.3+Math.sin(t*Math.PI)*2,.4-13*ease);
-        courier.rotation.y=Math.atan2(12,13);courier.rotation.z=-.12;
-      }
+      const progress=1-refill/REFILL_SECONDS;
+      const flight=courierFlight(progress);
+      courier.position.set(flight.x,flight.y,flight.z);
+      courier.rotation.y=flight.yaw;
+      courier.rotation.z=Math.sin(time*7)*.035;
+      const carry=new T.Vector3(0,.72,-.56).applyQuaternion(courier.quaternion).add(courier.position);
+      crate.position.copy(carry).lerp(new T.Vector3(0,47.25,.9),flight.drop);
+      crate.rotation.y=courier.rotation.y*(1-flight.drop);
+      crate.scale.setScalar(.73-.13*flight.drop);
+      songNotes.forEach((note,i)=>{
+        const f=(time*.62+i/8)%1,side=i%2?1:-1;
+        note.position.set(side*(.24+f*.38),1.12+f*.86,-.28+f*.53);
+        note.scale.setScalar(.17+f*.11);
+        note.material.opacity=Math.sin(Math.PI*f)*.9;
+      });
       flames.forEach((f,i)=>{f.scale.y=.35*(.85+.2*Math.sin(time*35+i));});
       jetSeeds.forEach(([a,b,c],i)=>{
         const f=(a+time*1.9)%1,side=i%2?1:-1;

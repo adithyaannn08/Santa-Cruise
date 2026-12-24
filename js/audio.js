@@ -1,3 +1,4 @@
+import { REFILL_SECONDS, courierFlight } from './courier.js';
 /* Melody from ANTIOCH, The Lutheran Hymnary (1913), no. 201.
    Public-domain tune, Lowell Mason. Quarter-note beat units. */
 const phrase=[
@@ -8,7 +9,10 @@ let pos=0;
 const notes=phrase.map(([m,d])=>{const n={m,at:pos,d};pos+=d;return n;});
 const length=pos;
 export class Audio {
-  constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.filter=null;this.lastBeat=0;}
+  constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.filter=null;this.lastBeat=0;
+    this.samples=null;this.ambience=null;this.elfSource=null;this.elfPan=null;
+    this.elfToken=0;this.refillRemaining=0;
+  }
   async start(){
     if(!this.ctx){
       const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
@@ -17,9 +21,78 @@ export class Audio {
       this.bus.connect(this.filter);this.filter.connect(this.ctx.destination);
     }
     await this.ctx.resume();
+    if(!this.samples)this.samples=this.loadSamples();
+    this.samples.then(({bells})=>{
+      if(bells&&!this.ambience&&this.ctx.state==='running')this.startAmbience(bells);
+    });
   }
   pause(){if(this.ctx?.state==='running') this.ctx.suspend();}
-  seek(beat=0){this.next=beat;this.lastBeat=beat;}
+  seek(beat=0){this.next=beat;this.lastBeat=beat;this.stopElf();}
+  async loadSamples(){
+    const decode=async path=>{
+      try {
+        const response=await fetch(new URL(path,import.meta.url));
+        if(!response.ok)throw new Error('Audio unavailable');
+        return await this.ctx.decodeAudioData(await response.arrayBuffer());
+      }catch(e){console.warn('Could not load audio',path,e);return null;}
+    };
+    const [elf,bells]=await Promise.all([
+      decode('../audio/elf-singing.mp3'),decode('../audio/soft-jingle-bells.mp3')
+    ]);
+    return {elf,bells:bells?this.smoothLoop(bells):null};
+  }
+  smoothLoop(buffer){
+    const c=this.ctx,fade=Math.min(Math.floor(c.sampleRate*.08),Math.floor(buffer.length/8));
+    const result=c.createBuffer(buffer.numberOfChannels,buffer.length-fade,buffer.sampleRate);
+    for(let ch=0;ch<buffer.numberOfChannels;ch++){
+      const src=buffer.getChannelData(ch),dst=result.getChannelData(ch);
+      dst.set(src.subarray(0,dst.length));
+      for(let i=0;i<fade;i++){
+        const t=i/fade;dst[i]=src[buffer.length-fade+i]*(1-t)+src[i]*t;
+      }
+    }
+    return result;
+  }
+  startAmbience(buffer){
+    const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+    source.buffer=buffer;source.loop=true;
+    gain.gain.setValueAtTime(.0001,this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.14,this.ctx.currentTime+.8);
+    source.connect(gain);gain.connect(this.bus);source.start();this.ambience=source;
+  }
+  stopElf(){
+    this.elfToken++;this.refillRemaining=0;
+    if(this.elfSource){try{this.elfSource.stop();}catch{} this.elfSource=null;}
+    this.elfPan=null;
+  }
+  async refill(){
+    this.stopElf();this.refillRemaining=REFILL_SECONDS;
+    const token=this.elfToken;
+    if(!this.samples)return;
+    const {elf}=await this.samples;
+    if(!elf||token!==this.elfToken||this.refillRemaining<=0)return;
+    const c=this.ctx,source=c.createBufferSource(),gain=c.createGain();
+    const pan=c.createStereoPanner?c.createStereoPanner():c.createGain();
+    source.buffer=elf;source.playbackRate.value=elf.duration/REFILL_SECONDS;
+    const elapsed=Math.max(0,REFILL_SECONDS-this.refillRemaining),now=c.currentTime;
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.90,now+.045);
+    gain.gain.setValueAtTime(.90,now+Math.max(.05,this.refillRemaining-.10));
+    gain.gain.exponentialRampToValueAtTime(.0001,now+this.refillRemaining);
+    source.connect(gain);gain.connect(pan);pan.connect(this.bus);
+    this.elfSource=source;this.elfPan=pan;
+    source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect();
+      if(this.elfSource===source){this.elfSource=null;this.elfPan=null;}};
+    source.start(now,Math.min(elf.duration-.001,elapsed*source.playbackRate.value));
+  }
+  updateRefill(remaining){
+    if(remaining<=0){if(this.refillRemaining>0)this.stopElf();return;}
+    this.refillRemaining=remaining;
+    if(this.elfPan?.pan){
+      const flight=courierFlight(1-remaining/REFILL_SECONDS);
+      this.elfPan.pan.setTargetAtTime(Math.max(-.9,Math.min(.9,flight.x/15)),this.ctx.currentTime,.08);
+    }
+  }
   tone(m,t,d,volume,type='sine',bell=false){
     if(!this.ctx)return;
     const c=this.ctx, f=440*Math.pow(2,(m-69)/12);

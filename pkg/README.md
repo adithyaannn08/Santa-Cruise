@@ -24,10 +24,13 @@ python -m http.server 8000
 
 The first build needs internet access for dependencies. On Windows, install the MSVC C++ build tools if the Rust linker is missing. The server must serve the directory over HTTP.
 
+The scene uses a curved planet with a third-person camera. Drag the scene to orbit the sleigh and use the mouse wheel to zoom.
+
 ## Controls
 
+- Follow the colored tiles down to the glowing **PRESS AT LINE** bar. Press the matching lane as its tile crosses the bar. The lanes also accept clicks or taps.
 - **D / F / J / K** deliver to the red / blue / green / gold chimney respectively. The colored buttons also accept pointer input.
-- **Space** requests a refill when supplies are below 100. The delivery takes three seconds of active play.
+- **Space** requests a refill when supplies are below 100. The singing elf delivery takes eight seconds of active play.
 - **Esc** pauses or resumes. **R** restarts the seeded run.
 - Add `?debug=1` to the URL for FPS, beat, speed and timing error. **P** toggles autoplay in debug mode.
 
@@ -42,6 +45,8 @@ A hit within 110 ms is Perfect and within 220 ms is Good. A wrong press costs sp
 
 ## Assets
 
+The Nixie HUD renders digits from `models/nixie.glb` and falls back to CSS if the model cannot load. The supplied 12-tree pack (using its four evergreen variants) is installed as `models/trees.glb` and instanced throughout the world. Decorative houses have been removed.
+
 The supplied models are installed as `models/house.glb` and `models/sleigh.glb`. Replace them with compatible uncompressed glTF binary files if desired. Adjust their transforms in `js/config.js`. The supplied house has no named chimney, so its glowing rim and smoke use the configured offset. If a replacement has a mesh or material named with “chimney”, only that material is tinted. A failed model load uses a primitive fallback and logs a warning.
 
 The optional supplied Last Christmas font is `fonts/LastChristmas.otf`. Its accompanying personal-use notice is in `fonts/LICENSE-NOTICE.txt`. Obtain an appropriate license for commercial use or remove the font and use the CSS fallback. The supplied concept image is in `reference/concept.jpeg`.
@@ -51,3 +56,7 @@ Three.js 0.180.0 is vendored under `vendor/three` with its license. No bundler o
 ## Implementation choices
 
 A shuffled four-lane bag gives each lane a fair introduction and prevents long repetitions. The beat clock advances in Rust at the current speed. Audio uses a short lookahead and an eased playback rate. The game pauses on window blur and visibility loss. The public-domain score excerpt is looped with octave doubling and bell overtones. The provided ZIP contained fonts, so no commercial song recording is used.
+
+## Resupply courier
+
+The supplied `models/elf.glb` appears during a refill, sings while carrying the supply crates to the sleigh, then flies away with neon jet exhaust. The eight-second delivery pauses with the game. A quiet jingle-bell loop plays during active play. The supplied recordings are in `audio/` and remain subject to their original licenses. The elf's size and orientation are adjustable in `js/config.js`. Drag the scene to inspect the sleigh from either side.

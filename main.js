@@ -48,7 +48,7 @@ function processEvents(){
     else if(kind===2||kind===3||kind===4){
       audio.cue('miss');
       if(kind===2)fx.miss(l,['Hey! Come back!!','I left out cookies for THIS?!','Santa?! Hellooo?!']);
-    } else if(kind===5)audio.cue('countdown');
+    } else if(kind===5){audio.cue('countdown');audio.refill();}
     else if(kind===6)audio.cue('arrival');
   }
 }
@@ -73,6 +73,7 @@ function frame(now){
   const houses=game.houses();
   view.sync(houses,game.beat,elapsed);
   if(state==='playing')timingGuide(houses,game.beat);
+  audio.updateRefill(game.refill);
   view.update(game.beat,game.ammo,game.wobble,elapsed,game.refill);
   if(state==='playing')fx.update(dt);
   hud.update(game,fps,debug);

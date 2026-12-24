@@ -30,7 +30,7 @@ The scene uses a curved planet with a third-person camera. Drag the scene to orb
 
 - Follow the colored tiles down to the glowing **PRESS AT LINE** bar. Press the matching lane as its tile crosses the bar. The lanes also accept clicks or taps.
 - **D / F / J / K** deliver to the red / blue / green / gold chimney respectively. The colored buttons also accept pointer input.
-- **Space** requests a refill when supplies are below 100. The delivery takes three seconds of active play.
+- **Space** requests a refill when supplies are below 100. The singing elf delivery takes eight seconds of active play.
 - **Esc** pauses or resumes. **R** restarts the seeded run.
 - Add `?debug=1` to the URL for FPS, beat, speed and timing error. **P** toggles autoplay in debug mode.
 
@@ -59,4 +59,4 @@ A shuffled four-lane bag gives each lane a fair introduction and prevents long r
 
 ## Resupply courier
 
-The supplied `models/elf.glb` appears during a refill, carries the supply crates to the sleigh, then flies away with neon jet exhaust. The elf's size and orientation are adjustable in `js/config.js`. Drag the scene to inspect the sleigh from either side.
+The supplied `models/elf.glb` appears during a refill, sings while carrying the supply crates to the sleigh, then flies away with neon jet exhaust. The eight-second delivery pauses with the game. A quiet jingle-bell loop plays during active play. The supplied recordings are in `audio/` and remain subject to their original licenses. The elf's size and orientation are adjustable in `js/config.js`. Drag the scene to inspect the sleigh from either side.

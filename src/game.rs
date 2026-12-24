@@ -5,7 +5,7 @@ const PERFECT: f64 = 0.110;
 const GOOD: f64 = 0.220;
 const LEAD: f64 = 5.0;
 const CAP: u32 = 100;
-const REFILL: f64 = 3.0;
+const REFILL: f64 = 8.0;
 const MIN_SPEED: f64 = 0.70;
 const MAX_SPEED: f64 = 1.60;
 const START_SPEED: f64 = 1.0;
@@ -292,9 +292,9 @@ mod tests {
         assert_eq!(g.drain_events().len(), 3);
         g.pause();
         g.update(0.05);
-        assert_eq!(g.refill, 3.0);
+        assert_eq!(g.refill, REFILL);
         g.start();
-        for _ in 0..61 {
+        for _ in 0..161 {
             g.update(0.05);
         }
         assert_eq!(g.ammo, 100);
