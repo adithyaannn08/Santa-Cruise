@@ -53,11 +53,33 @@ export function createScene(container,models) {
   const random=rng(3319), scene=new T.Scene(), camera=new T.PerspectiveCamera(53,1,.1,400);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,C.pixelRatio));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFShadowMap;
   renderer.outputColorSpace=T.SRGBColorSpace; renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.10;
   container.appendChild(renderer.domElement);
-  scene.add(new T.HemisphereLight(0xc6e5ff,0x6d78a4,2.05));
-  const sun=new T.DirectionalLight(0xc5e5ff,2.5); sun.position.set(-20,65,-35); scene.add(sun);
-  const warm=new T.DirectionalLight(0xffb96e,1.05); warm.position.set(15,50,25); scene.add(warm);
+  scene.add(new T.HemisphereLight(0xc6e5ff,0x6d78a4,1.4));
+  const moonPosition=new T.Vector3(-25,48,-95);
+  const moonLight=new T.DirectionalLight(0xbdd8ff,2.6);
+  moonLight.position.copy(moonPosition);
+  moonLight.target.position.set(0,40,-8);
+  scene.add(moonLight,moonLight.target);
+  moonLight.castShadow=true;
+  // DirectionalLight supplies a DirectionalLightShadow by default.
+  const moonShadow=moonLight.shadow;
+  moonShadow.mapSize.set(2048,2048);
+  Object.assign(moonShadow.camera,{left:-32,right:32,top:26,bottom:-26,near:1,far:210});
+  moonShadow.camera.updateProjectionMatrix();
+  moonShadow.normalBias=.045;moonShadow.bias=-.00015;moonShadow.radius=2;
+  const warm=new T.DirectionalLight(0xffb96e,.65);warm.position.set(15,50,25);scene.add(warm);
+  function shadowModel(root){
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      if(mats.some(m=>m.transparent))return;
+      o.castShadow=true;o.receiveShadow=true;
+    });
+    return root;
+  }
   const skyLoader=new T.TextureLoader();
   const curtainMap=skyLoader.load(new URL('../textures/aurora-curtain.png',import.meta.url).href);
   const variationMap=skyLoader.load(new URL('../textures/aurora-variation.png',import.meta.url).href);
@@ -71,7 +93,7 @@ export function createScene(container,models) {
     void main(){
       vec3 d=normalize(p); float h=d.y+.26;
       vec3 col=mix(vec3(.035,.095,.19),vec3(.006,.012,.047),smoothstep(-.12,.38,h));
-      float az=atan(d.x,-d.z), elev=d.y;
+      float az=atan(d.x,-d.z), elev=d.y+.09;
       float drift=sin(az*4.2+time*.19)*.07+sin(az*9.1-time*.13)*.025;
       float v=(elev+.085)*2.05+drift;
       float base=-.065+.028*sin(az*5.4+time*.19)+.014*sin(az*12.0-time*.12);
@@ -108,7 +130,7 @@ export function createScene(container,models) {
   const moonMap=skyLoader.load(new URL('../textures/moon.png',import.meta.url).href);
   moonMap.colorSpace=T.SRGBColorSpace;
   const moon=new T.Sprite(new T.SpriteMaterial({map:moonMap,transparent:true,depthWrite:false,toneMapped:false}));
-  moon.position.set(-25,48,-95);moon.scale.set(11,11,1);scene.add(moon);
+  moon.position.copy(moonPosition);moon.scale.set(11,11,1);scene.add(moon);
   const moonHalo=new T.Sprite(new T.SpriteMaterial({map:glowMap,color:0x99caff,transparent:true,
     opacity:.30,blending:T.AdditiveBlending,depthWrite:false}));
   moonHalo.position.copy(moon.position);moonHalo.scale.set(23,23,1);scene.add(moonHalo);
@@ -159,7 +181,7 @@ export function createScene(container,models) {
     aoMap:snowTexture('snow-ao.jpg'),aoMapIntensity:.65,
     displacementMap:snowTexture('snow-height.png'),displacementScale:.06,displacementBias:-.03
   });
-  world.add(new T.Mesh(groundGeo,snowGround));
+  const terrain=new T.Mesh(groundGeo,snowGround);terrain.receiveShadow=true;world.add(terrain);
   const up=V(0,1,0);
   function orient(obj,p,theta=0) {
     obj.position.copy(p); obj.quaternion.setFromUnitVectors(up,p.clone().normalize());
@@ -203,6 +225,7 @@ export function createScene(container,models) {
         if(!part.isMesh)return;
         const inst=new T.InstancedMesh(part.geometry,part.material,matrices.length);
         matrices.forEach((m,i)=>inst.setMatrixAt(i,m));
+        inst.castShadow=true;inst.receiveShadow=true;
         inst.computeBoundingSphere();world.add(inst);
       });
     }
@@ -215,7 +238,7 @@ export function createScene(container,models) {
       dummy.quaternion.setFromUnitVectors(up,p.clone().normalize());dummy.scale.set(.65,1.8,.65);
       dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix);
     }
-    world.add(trees);
+    trees.castShadow=true;trees.receiveShadow=true;world.add(trees);
   }
   const cloudCanvas=document.createElement('canvas');cloudCanvas.width=cloudCanvas.height=128;
   const cloudCtx=cloudCanvas.getContext('2d'), pixels=cloudCtx.createImageData(128,128);
@@ -231,7 +254,7 @@ export function createScene(container,models) {
   const deliveryLight=new T.PointLight(0xffffff,0,9,2);scene.add(deliveryLight);
   const pool=[];
   function houseEntry(lane) {
-    const g=new T.Group(); g.add(models.houses[lane].clone(true));
+    const g=new T.Group(); g.add(shadowModel(models.houses[lane].clone(true)));
     const smokeGeo=new T.BufferGeometry(), arr=new Float32Array(32*3);
     smokeGeo.setAttribute('position',new T.BufferAttribute(arr,3));
     const smoke=new T.Points(smokeGeo,new T.PointsMaterial({color:new T.Color(C.colors[lane]).lerp(new T.Color(0xffffff),.12),map:cloudMap,size:1.0,transparent:true,opacity:.82,depthWrite:false}));
@@ -274,19 +297,19 @@ export function createScene(container,models) {
     return ring;
   });
   const sleigh=new T.Group(); scene.add(sleigh);
-  const model=models.sleigh.clone(true); sleigh.add(model);
-  const s=santa(); s.position.set(0,1.1,-.28); sleigh.add(s); sleigh.scale.setScalar(.72);
+  const model=shadowModel(models.sleigh.clone(true)); sleigh.add(model);
+  const s=shadowModel(santa()); s.position.set(0,1.1,-.28); sleigh.add(s); sleigh.scale.setScalar(.72);
   sleigh.position.set(0,46.2,1.1);
   const gifts=[];
   for(let i=0;i<12;i++){
     const gift=makeGift([0xe34140,0x2aa671,0x427cdb,0xb74cb0][i%4]);
     gift.position.set((i%3-1)*.35,.98+Math.floor(i/6)*.32,.35+(Math.floor(i/3)%2)*.34);
-    sleigh.add(gift); gifts.push(gift);
+    sleigh.add(shadowModel(gift)); gifts.push(gift);
   }
   const team=[];
   for(let row=0;row<2;row++) for(const side of [-1,1]) {
     const d=deer(); d.scale.setScalar(.43); d.position.set(side*(1.05+row*.16),46.1-row*.2,-3.8-row*2.0);
-    scene.add(d); team.push(d);
+    scene.add(shadowModel(d)); team.push(d);
     scene.add(rod(V(side*.20,46.5,.3),V(side*(1.05+row*.16),46.7,-3.8-row*2.0),.023,0xffc45c,0x70430d));
   }
   const courier=new T.Group();scene.add(courier);courier.visible=false;
@@ -326,7 +349,7 @@ export function createScene(container,models) {
   face.position.z=.406;crate.add(face);
   crate.add(block(0xf0bb53,0,0,0,.83,.075,.83));
   crate.add(block(0xc08a43,-.45,.05,0,.37,.50,.5),block(0xc08a43,.45,.05,0,.37,.50,.5));
-  scene.add(crate); crate.visible=false;
+  shadowModel(courier);shadowModel(crate);scene.add(crate); crate.visible=false;
   const snowGeo2=new T.BufferGeometry(), snowPos=new Float32Array(900*3), snowBase=[];
   for(let i=0;i<900;i++){const p=[(random()-.5)*65,39+random()*22,18-random()*65]; snowBase.push(p); snowPos.set(p,i*3);}
   snowGeo2.setAttribute('position',new T.BufferAttribute(snowPos,3));
@@ -463,5 +486,6 @@ export function createScene(container,models) {
   positionCamera();
   return {scene,camera,renderer,update,sync,crate};
 }
+
 
 
