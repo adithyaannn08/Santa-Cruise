@@ -318,17 +318,17 @@ export function createScene(container,models) {
   const courier=new T.Group();scene.add(courier);courier.visible=false;
   if(models.elf)courier.add(models.elf.clone(true));
   else {
-    courier.add(ball(0x26824c,0,.64,0,.32,.45,.23),ball(0xf5b28c,0,1.13,-.03,.25,.27,.23));
+    courier.add(ball(0x26824c,0,.64,0,.32,.45,.23),ball(0xf5b28c,0,1.13,.03,.25,.27,.23));
     courier.add(shape(cone,0x28864c,0,1.43,0,.26,.37,.26),ball(0xffe0ab,0,1.63,0,.08,.08,.08));
     for(const side of [-1,1])courier.add(rod(V(side*.13,.42,0),V(side*.15,.07,.04),.11,0x74452b));
   }
   // Jetpack and paired exhaust emitters travel with the courier.
-  courier.add(block(0x71482d,0,.69,.23,.43,.53,.23));
+  courier.add(block(0x71482d,0,.69,-.23,.43,.53,.23));
   const flames=[];
   for(const side of [-1,1]){
-    const tank=shape(new T.CylinderGeometry(1,1,1,10),0xd49a42,side*.22,.63,.27,.10,.46,.10);
+    const tank=shape(new T.CylinderGeometry(1,1,1,10),0xd49a42,side*.22,.63,-.27,.10,.46,.10);
     courier.add(tank);
-    const flame=shape(cone,0xff68df,side*.22,.30,.27,.075,.35,.075,0xff36b4);
+    const flame=shape(cone,0xff68df,side*.22,.30,-.27,.075,.35,.075,0xff36b4);
     flame.rotation.z=Math.PI;courier.add(flame);flames.push(flame);
   }
   const jetGeo=new T.BufferGeometry(),jetPos=new Float32Array(80*3),jetColors=[];
@@ -411,7 +411,7 @@ export function createScene(container,models) {
       courier.position.set(flight.x,flight.y,flight.z);
       courier.rotation.y=flight.yaw;
       courier.rotation.z=Math.sin(time*7)*.035;
-      const carry=new T.Vector3(0,.72,-.56).applyQuaternion(courier.quaternion).add(courier.position);
+      const carry=new T.Vector3(0,.72,.56).applyQuaternion(courier.quaternion).add(courier.position);
       crate.position.copy(carry).lerp(new T.Vector3(0,47.25,.9),flight.drop);
       crate.rotation.y=courier.rotation.y*(1-flight.drop);
       crate.scale.setScalar(.73-.13*flight.drop);
@@ -424,7 +424,7 @@ export function createScene(container,models) {
       flames.forEach((f,i)=>{f.scale.y=.35*(.85+.2*Math.sin(time*35+i));});
       jetSeeds.forEach(([a,b,c],i)=>{
         const f=(a+time*1.9)%1,side=i%2?1:-1;
-        jetPos.set([side*.22+b*f*.48,.2-f*.95,.27+f*.72+c*f*.3],i*3);
+        jetPos.set([side*.22+b*f*.48,.2-f*.95,-.27-f*.72+c*f*.3],i*3);
       });
       jetGeo.attributes.position.needsUpdate=true;
     }
