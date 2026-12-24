@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="world" aria-label="Snowy Christmas village"></div>
+<div id="overlay-effects" aria-hidden="true"></div>
+<header class="hud">
+  <section class="combo"><div class="script">Combo</div><div class="nixie"><span class="times">×</span><div id="combo-digits" class="digits"></div></div></section>
+  <section class="speed"><div class="script">Speed</div><div class="meter"><div id="speed-fill"></div></div></section>
+</header>
+<div class="brand"><span class="brand-star">✦</span> NORTH POLE ARCADE <span class="brand-star">✦</span></div>
+<section class="ammo"><div class="micro">PRESENTS</div><div class="ammo-line"><div id="ammo-digits" class="digits"></div><span class="denom">/ 100</span><span class="gift-icon">🎁</span></div></section>
+<div id="refill-count" hidden></div>
+<div class="timing-guide" hidden>
+<div class="timing-caption">PRESS AT LINE ↓</div>
+<nav class="lanes" aria-label="Deliver presents">
+<div class="strike-line" aria-hidden="true"></div>
+<button data-lane="0" aria-label="Red chimney"><i></i></button>
+<button data-lane="1" aria-label="Blue chimney"><i></i></button>
+<button data-lane="2" aria-label="Green chimney"><i></i></button>
+<button data-lane="3" aria-label="Gold chimney"><i></i></button>
+</nav>
+</div>
+<div id="menu" class="menu">
+  <div class="panel">
+    <div class="eyebrow"><span class="line"></span> CHRISTMAS EVE · ARCADE</div>
+    <h1 id="menu-title">Santa Cruise</h1>
+    <p id="menu-copy">Deliver gifts across a snow-covered world. Match each colored tile to the bright line, then press its matching lane.</p>
+    <button id="primary" disabled>Loading village…</button>
+    <button id="restart" class="secondary" hidden>Restart run</button>
+    <div class="panel-foot"><span>✦</span> ENDLESS RHYTHM RUN</div>
+  </div>
+</div>
+<div class="controls"><button id="pause" aria-label="Pause game">Ⅱ</button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button></div>
+<div id="debug" hidden></div>
+<div id="error" role="alert" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

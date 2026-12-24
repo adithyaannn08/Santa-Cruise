@@ -1,0 +1,15 @@
+{
+  "name": "santa-cruise",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "santa_cruise_bg.wasm",
+    "santa_cruise.js",
+    "santa_cruise.d.ts"
+  ],
+  "main": "santa_cruise.js",
+  "types": "santa_cruise.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

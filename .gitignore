@@ -1,0 +1,7 @@
+/target/
+/.gamedev-skill-source/
+__pycache__/
+/.testdeps/
+/.browser-test.cjs
+/.bounds.cjs
+/*-test.png

@@ -1,0 +1,92 @@
+import init,{Game} from './pkg/santa_cruise.js';
+import {loadModels} from './js/models.js';
+import {createScene} from './js/scene.js';
+import {createEffects} from './js/effects.js';
+import {Audio} from './js/audio.js';
+import {createHud} from './js/hud.js';
+import {createTimingGuide} from './js/timing.js';
+import {bindInput} from './js/input.js';
+
+const $=s=>document.querySelector(s);
+const menu=$('#menu'), primary=$('#primary'), restart=$('#restart');
+const debug=new URLSearchParams(location.search).get('debug')==='1';
+const audio=new Audio(), hud=createHud(), timingGuide=createTimingGuide();
+let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
+function menuState(mode){
+  state=mode; menu.hidden=mode==='playing';
+  $('.controls').hidden=mode!=='playing'; $('.timing-guide').hidden=mode!=='playing';
+  if(mode==='paused'){
+    $('#menu-title').textContent='Paused';
+    $('#menu-copy').textContent='The sleigh is waiting. Resume when you are ready.';
+    primary.textContent='Resume run';restart.hidden=false;
+  } else if(mode==='ready'){
+    $('#menu-title').textContent='Santa Cruise';
+    $('#menu-copy').textContent='Fly over the snowy world. Press the matching lane when its colored tile crosses the glowing line.';
+    primary.textContent='Start sleigh ride';restart.hidden=true;
+  }
+}
+async function play(){
+  if(state==='loading')return;
+  game.start();menuState('playing');last=0;
+  try{await audio.start();}catch(e){console.warn('Audio unavailable',e);}
+}
+function pause(){
+  if(state==='playing'){game.pause();audio.pause();menuState('paused');}
+  else if(state==='paused')play();
+}
+function restartRun(){
+  if(!game)return;
+  game.reset();audio.seek(0);last=0;auto=false;play();
+}
+function lane(n){if(state==='playing')game.press_lane(n);}
+function refill(){if(state==='playing')game.request_refill();}
+function processEvents(){
+  const ev=game.drain_events();
+  for(let i=0;i<ev.length;i+=3){
+    const [kind,id,l]=ev.slice(i,i+3);
+    if(kind===0||kind===1){fx.hit(l,kind===0?'Perfect!':'Good!');audio.cue('hit');}
+    else if(kind===2||kind===3||kind===4){
+      audio.cue('miss');
+      if(kind===2)fx.miss(l,['Hey! Come back!!','I left out cookies for THIS?!','Santa?! Hellooo?!']);
+    } else if(kind===5)audio.cue('countdown');
+    else if(kind===6)audio.cue('arrival');
+  }
+}
+bindInput({lane,refill,pause,restart:restartRun,blur:()=>{if(state==='playing')pause();},
+  autoplay:()=>{if(debug&&state==='playing')auto=!auto;}});
+primary.addEventListener('click',()=>state==='ready'?play():state==='paused'?play():null);
+restart.addEventListener('click',restartRun);
+$('#pause').addEventListener('click',pause);$('#refill').addEventListener('click',refill);
+function frame(now){
+  const raw=last?(now-last)/1000:0, dt=Math.min(.05,raw);last=now;elapsed+=dt;
+  if(raw>0)fps=fps*.94+(1/raw)*.06;
+  if(state==='playing'){
+    game.update(dt);
+    if(auto){
+      const h=game.houses();
+      for(let i=0;i<h.length;i+=4){
+        if(h[i+3]===0&&h[i+2]<=game.beat){game.press_lane(h[i+1]);break;}
+      }
+    }
+    processEvents();audio.tick(game.beat,game.speed,dt);
+  }
+  const houses=game.houses();
+  view.sync(houses,game.beat,elapsed);
+  if(state==='playing')timingGuide(houses,game.beat);
+  view.update(game.beat,game.ammo,game.wobble,elapsed,game.refill);
+  if(state==='playing')fx.update(dt);
+  hud.update(game,fps,debug);
+  requestAnimationFrame(frame);
+}
+try{
+  await init();game=new Game(13);
+  const models=await loadModels();
+  view=createScene($('#world'),models);
+  fx=createEffects(view.scene,view.camera,$('#overlay-effects'));
+  primary.disabled=false;menuState('ready');requestAnimationFrame(frame);
+}catch(e){
+  console.error(e);$('#error').hidden=false;
+  $('#error').textContent='The village could not load. Build the WASM package and reload the page.';
+  primary.textContent='Unable to load';
+}
+
