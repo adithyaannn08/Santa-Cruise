@@ -1,7 +1,7 @@
 import { REFILL_SECONDS, courierFlight } from './courier.js';
 import { MusicPlayer } from './music.js';
 export class Audio {
-  constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.filter=null;this.lastBeat=0;
+  constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.lastBeat=0;
     this.samples=null;this.ambience=null;this.elfSource=null;this.elfPan=null;
     this.elfToken=0;this.refillRemaining=0;this.santaSource=null;this.santaToken=0;
     this.musicBus=null;this.surroundBus=null;this.player=null;this.onTrack=null;this.ducked=false;
@@ -19,8 +19,7 @@ export class Audio {
     if(!this.ctx){
       const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
       this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=this.volumes.main/100;
-      this.filter=this.ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=12000;
-      this.bus.connect(this.filter);this.filter.connect(this.ctx.destination);
+      this.bus.connect(this.ctx.destination);
       this.musicBus=this.ctx.createGain();
       this.musicBus.gain.value=this.musicMuted?0:this.volumes.music/100;
       this.musicBus.connect(this.bus);
@@ -159,9 +158,5 @@ export class Audio {
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
     s.buffer=b;f.type='bandpass';f.frequency.value=kind==='miss'?250:kind==='arrival'?2400:1400;
     g.gain.value=.13;s.connect(f);f.connect(g);g.connect(this.surroundBus);s.start(t);
-    if(kind==='miss'){
-      this.filter.frequency.cancelScheduledValues(t);this.filter.frequency.setValueAtTime(950,t);
-      this.filter.frequency.exponentialRampToValueAtTime(12000,t+.55);
-    }
   }
 }
