@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createClouds } from './clouds.js';
 import { CONFIG as C, surface } from './config.js';
 import { mesh, block, makeGift } from './models.js';
 const sphere=new T.SphereGeometry(1,12,10), cone=new T.ConeGeometry(1,1,9);
@@ -124,7 +125,7 @@ export function createScene(container,models) {
     starPos.push(r*k*Math.cos(a),r*y,r*k*Math.sin(a));
   }
   starsGeo.setAttribute('position',new T.Float32BufferAttribute(starPos,3));
-  const stars=new T.Points(starsGeo,new T.PointsMaterial({color:0xdceeff,size:.22,transparent:true,opacity:.9,sizeAttenuation:true}));
+  const stars=new T.Points(starsGeo,new T.PointsMaterial({color:0xdceeff,size:.22,transparent:true,opacity:.9,sizeAttenuation:true,depthWrite:false}));
   scene.add(stars);
   // The supplied moon is a transparent billboard facing the camera.
   const moonMap=skyLoader.load(new URL('../textures/moon.png',import.meta.url).href);
@@ -134,6 +135,7 @@ export function createScene(container,models) {
   const moonHalo=new T.Sprite(new T.SpriteMaterial({map:glowMap,color:0x99caff,transparent:true,
     opacity:.30,blending:T.AdditiveBlending,depthWrite:false}));
   moonHalo.position.copy(moon.position);moonHalo.scale.set(23,23,1);scene.add(moonHalo);
+  const clouds=createClouds(scene,moonPosition,moonLight);
   const flatten=C.worldFlatten;
   const terrainFrame=new T.Group();terrainFrame.scale.y=flatten;
   terrainFrame.position.y=C.radius*(1-flatten);scene.add(terrainFrame);
@@ -258,7 +260,7 @@ export function createScene(container,models) {
     const smokeGeo=new T.BufferGeometry(), arr=new Float32Array(32*3);
     smokeGeo.setAttribute('position',new T.BufferAttribute(arr,3));
     const smoke=new T.Points(smokeGeo,new T.PointsMaterial({color:new T.Color(C.colors[lane]).lerp(new T.Color(0xffffff),.12),map:cloudMap,size:1.0,transparent:true,opacity:.82,depthWrite:false}));
-    g.add(smoke);
+    smoke.renderOrder=30;g.add(smoke);
     const halo=new T.Sprite(new T.SpriteMaterial({map:glowMap,color:C.colors[lane],
       transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}));
     halo.position.fromArray(C.house.chimneyOffset);halo.scale.set(2.3,2.3,1);g.add(halo);
@@ -354,7 +356,7 @@ export function createScene(container,models) {
   for(let i=0;i<900;i++){const p=[(random()-.5)*65,39+random()*22,18-random()*65]; snowBase.push(p); snowPos.set(p,i*3);}
   snowGeo2.setAttribute('position',new T.BufferAttribute(snowPos,3));
   const snow=new T.Points(snowGeo2,new T.PointsMaterial({color:0xe4f5ff,map:glowMap,size:.12,transparent:true,opacity:.85,depthWrite:false}));
-  scene.add(snow);
+  snow.renderOrder=30;scene.add(snow);
   const trailGeo=new T.BufferGeometry(), trailPos=new Float32Array(140*3);
   trailGeo.setAttribute('position',new T.BufferAttribute(trailPos,3));
   const trail=new T.Points(trailGeo,new T.PointsMaterial({color:0xffcd67,map:glowMap,size:.19,transparent:true,opacity:.88,depthWrite:false}));
@@ -421,6 +423,7 @@ export function createScene(container,models) {
       jetGeo.attributes.position.needsUpdate=true;
     }
     sky.position.copy(camera.position); sky.material.uniforms.time.value=time;
+    clouds.update(camera,time);
     stars.position.copy(camera.position);
     sleigh.position.y=46.2+Math.sin(time*2)*.065;
     sleigh.rotation.z=wobble?Math.sin(time*42)*wobble*.24:Math.sin(time*2)*.013;
