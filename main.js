@@ -62,7 +62,8 @@ function lane(n){
   if(state!=='playing')return;
   const before=game.combo;
   game.press_lane(n);
-  if(game.combo>before && game.combo%10===0)audio.santaVoice();
+  const voiceInterval=auto?20:10;
+  if(game.combo>before && game.combo%voiceInterval===0)audio.santaVoice();
 }
 function refill(){if(state==='playing')game.request_refill();}
 function processEvents(){
