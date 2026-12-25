@@ -411,10 +411,11 @@ export function createScene(container,models) {
       courier.position.set(flight.x,flight.y,flight.z);
       courier.rotation.y=flight.yaw;
       courier.rotation.z=Math.sin(time*7)*.035;
-      const carry=new T.Vector3(0,.72,.56).applyQuaternion(courier.quaternion).add(courier.position);
+      // Hold the crate just below the face, on the side opposite the jetpack.
+      const carry=new T.Vector3(0,.88,.76).applyQuaternion(courier.quaternion).add(courier.position);
       crate.position.copy(carry).lerp(new T.Vector3(0,47.25,.9),flight.drop);
       crate.rotation.y=courier.rotation.y*(1-flight.drop);
-      crate.scale.setScalar(.73-.13*flight.drop);
+      crate.scale.setScalar(.60);
       songNotes.forEach((note,i)=>{
         const f=(time*.62+i/8)%1,side=i%2?1:-1;
         note.position.set(side*(.24+f*.38),1.12+f*.86,-.28+f*.53);
