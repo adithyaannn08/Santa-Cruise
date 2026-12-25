@@ -7,11 +7,11 @@ export function createTimingGuide(){
     button.append(symbol);
     return new Map();
   });
-  return function updateGuide(houses,beat){
+  return function updateGuide(houses,beat,distancePerBeat){
     const active=lanes.map(()=>new Set());
     for(let i=0;i<houses.length;i+=4){
       const [id,lane,target,status]=houses.slice(i,i+4);
-      const distance=target-beat;
+      const distance=(target-beat)*distancePerBeat;
       if(status!==0||distance>4.5||distance<-.55)continue;
       const map=markers[lane];let note=map.get(id);
       if(!note){

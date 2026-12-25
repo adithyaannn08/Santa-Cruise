@@ -15,7 +15,6 @@ const MISTAKE_FACTOR: f64 = 0.82;
 const WOBBLE_SECONDS: f64 = 0.6;
 const MAX_DT: f64 = 0.05;
 const FIRST_BEAT: f64 = 4.0;
-const HALF_BEAT_AFTER: f64 = 32.0;
 const RECYCLE_BEHIND: f64 = 3.0;
 
 struct House {
@@ -31,6 +30,7 @@ pub struct Game {
     beat: f64,
     speed: f64,
     beat_rate: f64,
+    house_spacing: f64,
     combo: u32,
     ammo: u32,
     refill: f64,
@@ -80,8 +80,7 @@ impl Game {
                 status: 0,
             });
             self.id += 1;
-            let half = self.next > HALF_BEAT_AFTER && self.random() % 5 == 0;
-            self.next += if half { 0.5 } else { 1.0 };
+            self.next += self.house_spacing;
         }
     }
 }
@@ -89,12 +88,24 @@ impl Game {
 impl Game {
     #[wasm_bindgen(constructor)]
     pub fn new(seed: u32) -> Game {
+        Self::with_spacing(seed, 1.0)
+    }
+    pub fn set_difficulty(&mut self, difficulty: u32) {
+        let spacing = match difficulty {
+            0 => 2.0,
+            2 => 0.5,
+            _ => 1.0,
+        };
+        *self = Self::with_spacing(self.seed, spacing);
+    }
+    fn with_spacing(seed: u32, house_spacing: f64) -> Game {
         let mut g = Game {
             seed: seed.max(1),
             rng: seed.max(1),
             beat: 0.0,
             speed: START_SPEED,
             beat_rate: BPM / 60.0,
+            house_spacing,
             combo: 0,
             ammo: CAP,
             refill: 0.0,
@@ -112,7 +123,7 @@ impl Game {
         g
     }
     pub fn reset(&mut self) {
-        *self = Self::new(self.seed);
+        *self = Self::with_spacing(self.seed, self.house_spacing);
     }
     pub fn start(&mut self) {
         self.running = true;
@@ -213,6 +224,10 @@ impl Game {
     #[wasm_bindgen(getter)]
     pub fn beat(&self) -> f64 {
         self.beat
+    }
+    #[wasm_bindgen(getter)]
+    pub fn beat_rate(&self) -> f64 {
+        self.beat_rate
     }
     #[wasm_bindgen(getter)]
     pub fn speed(&self) -> f64 {

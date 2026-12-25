@@ -11,11 +11,13 @@ export class Game {
     press_lane(lane: number): void;
     request_refill(): void;
     reset(): void;
+    set_difficulty(difficulty: number): void;
     start(): void;
     update(dt: number): void;
     update_synced(dt: number, beat: number, rate: number): void;
     readonly ammo: number;
     readonly beat: number;
+    readonly beat_rate: number;
     readonly combo: number;
     readonly refill: number;
     readonly speed: number;
@@ -30,6 +32,7 @@ export interface InitOutput {
     readonly __wbg_game_free: (a: number, b: number) => void;
     readonly game_ammo: (a: number) => number;
     readonly game_beat: (a: number) => number;
+    readonly game_beat_rate: (a: number) => number;
     readonly game_combo: (a: number) => number;
     readonly game_drain_events: (a: number) => [number, number];
     readonly game_houses: (a: number) => [number, number];
@@ -39,6 +42,7 @@ export interface InitOutput {
     readonly game_refill: (a: number) => number;
     readonly game_request_refill: (a: number) => void;
     readonly game_reset: (a: number) => void;
+    readonly game_set_difficulty: (a: number, b: number) => void;
     readonly game_speed: (a: number) => number;
     readonly game_start: (a: number) => void;
     readonly game_timing_error: (a: number) => number;

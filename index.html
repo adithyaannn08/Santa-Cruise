@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
@@ -53,6 +53,14 @@
     <div class="eyebrow"><span class="line"></span> CHRISTMAS EVE · ARCADE</div>
     <h1 id="menu-title">Santa Cruise</h1>
     <p id="menu-copy">Deliver gifts across a snow-covered world. Match each colored tile to the bright line, then press its matching lane.</p>
+    <label id="difficulty-option" for="difficulty">
+      <span>Difficulty</span>
+      <select id="difficulty">
+        <option value="0">Easy · 1 house every 2 beats</option>
+        <option value="1" selected>Medium · 1 house per beat</option>
+        <option value="2">Hard · 2 houses per beat</option>
+      </select>
+    </label>
     <button id="primary" disabled>Loading village…</button>
     <button id="restart" class="secondary" hidden>Restart run</button>
     <button id="main-menu" class="secondary" hidden>Main menu</button>
@@ -102,7 +110,7 @@
     document.querySelector('#loading-status').textContent=message;
     retry.hidden=false;
   };
-  import('./main.js?v=14').catch(error=>{
+  import('./main.js?v=15').catch(error=>{
     console.error(error);
     if (document.querySelector('#loading-retry').hidden) window.showLoadingError();
 

@@ -1,11 +1,11 @@
-import init,{Game} from './pkg/santa_cruise.js?v=13';
+import init,{Game} from './pkg/santa_cruise.js?v=15';
 import {fallbackModels,loadModels} from './js/models.js?v=11';
-import {createScene} from './js/scene.js?v=9';
+import {createScene} from './js/scene.js?v=15';
 import {createEffects} from './js/effects.js?v=6';
 import {Audio} from './js/audio.js?v=14';
 import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js?v=9';
-import {createTimingGuide} from './js/timing.js';
+import {createTimingGuide} from './js/timing.js?v=15';
 import {bindInput} from './js/input.js?v=11';
 import {createKeyBindings} from './js/key-bindings.js';
 import {analyzeSong} from './js/song-analysis.js';
@@ -27,7 +27,8 @@ document.querySelectorAll('[data-volume]').forEach(input=>{
   });
 });
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
-let beatOrigin=0;
+let beatOrigin=0, flightDistance=0, distancePerBeat=1;
+const difficulty=$('#difficulty');
 const songInput=$('#adaptive-song'), songStatus=$('#adaptive-status'), playlistButton=$('#default-playlist');
 let analyzingSong=false;
 songInput.addEventListener('change',async()=>{
@@ -71,6 +72,7 @@ setAuto(false);
 function menuState(mode){
   state=mode; menu.dataset.mode=mode; menu.hidden=mode==='playing';
   nowPlaying.setVisible(mode==='playing');
+  $('#difficulty-option').hidden=mode!=='ready';
   $('.controls').hidden=mode!=='playing'; $('.timing-guide').hidden=mode!=='playing';
   if(mode==='paused'){
     $('#menu-title').textContent='Paused';
@@ -84,6 +86,7 @@ function menuState(mode){
 }
 async function play(){
   if(state==='loading'||analyzingSong)return;
+  if(state==='ready')game.set_difficulty(Number(difficulty.value));
   game.start();menuState('playing');last=0;
   try{await audio.start();}catch(e){console.warn('Audio unavailable',e);}
 }
@@ -93,7 +96,7 @@ function pause(){
 }
 function resetRun(){
   beatOrigin=Math.floor(audio.player?.beatPosition().beat ?? 0);
-  game.reset();audio.seek(0);
+  game.reset();flightDistance=0;distancePerBeat=1;audio.seek(0);
 }
 function restartRun(){
   if(!game)return;
@@ -132,6 +135,7 @@ function frame(now){
   const raw=last?(now-last)/1000:0, dt=Math.min(.05,raw);last=now;elapsed+=dt;
   if(raw>0)fps=fps*.94+(1/raw)*.06;
   if(state==='playing'){
+    flightDistance+=dt*game.speed*(100/60);
     if(audio.player?.active){
       const {beat,rate}=audio.player.beatPosition(dt);
       game.update_synced(dt,beat-beatOrigin,rate);
@@ -146,10 +150,13 @@ function frame(now){
     processEvents();
   }
   const houses=game.houses();
-  view.sync(houses,game.beat,elapsed);
-  if(state==='playing')timingGuide(houses,game.beat);
+  // Convert beats to travel distance so slower songs space houses farther apart.
+  const targetSpacing=game.speed*(100/60)/game.beat_rate;
+  distancePerBeat+=(targetSpacing-distancePerBeat)*(1-Math.exp(-dt*4));
+  view.sync(houses,game.beat,elapsed,distancePerBeat);
+  if(state==='playing')timingGuide(houses,game.beat,distancePerBeat);
   audio.updateRefill(game.refill);
-  view.update(game.beat,game.ammo,game.wobble,elapsed,game.refill);
+  view.update(flightDistance,game.ammo,game.wobble,elapsed,game.refill);
   if(state==='playing')fx.update(dt);
   hud.update(game,fps,debug);
   requestAnimationFrame(frame);

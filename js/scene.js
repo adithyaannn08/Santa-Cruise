@@ -436,9 +436,9 @@ export function createScene(container,models) {
     camera.fov=camera.aspect<1.5?64:58; camera.updateProjectionMatrix(); renderer.setSize(w,h);
   }
   addEventListener('resize',resize); resize();
-  function update(beat,ammo,wobble,time,refill=0) {
+  function update(flightDistance,ammo,wobble,time,refill=0) {
     positionCamera();
-    world.rotation.x=beat*C.radiansPerBeat;
+    world.rotation.x=flightDistance*C.radiansPerBeat;
     courier.visible=refill>0;
     crate.visible=refill>0;
     if(courier.visible){
@@ -499,7 +499,7 @@ export function createScene(container,models) {
     trailGeo.attributes.position.needsUpdate=true;
     renderer.render(scene,camera);
   }
-  function sync(flat,beat,time) {
+  function sync(flat,beat,time,distancePerBeat) {
     const active=new Set(); let nearest=Infinity;
     strikeRings.forEach(r=>{r.material.opacity=.82;});
     for(let j=0;j<flat.length;j+=4){
@@ -509,15 +509,16 @@ export function createScene(container,models) {
       if(!e) continue;
       if(e.id!==id){e.id=id;e.spawnTime=time;}
       active.add(e); e.g.visible=true;
-      const theta=(target-beat)*C.radiansPerBeat, phi=C.lanes[lane];
+      const distance=(target-beat)*distancePerBeat;
+      const theta=distance*C.radiansPerBeat, phi=C.lanes[lane];
       if(status===0){
         const ring=strikeRings[lane];
         ring.material.opacity=Math.max(ring.material.opacity,.82+.18*Math.exp(-Math.abs(target-beat)*2));
       }
       // Fade in from the horizon and fade out after passing the sleigh.
       const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-      const arrival=smooth((5.1-(target-beat))/1.8)*smooth((time-e.spawnTime)/.7);
-      const departure=1-smooth((beat-target-.65)/2.1);
+      const arrival=smooth((5.1-Math.max(distance,target-beat))/1.8)*smooth((time-e.spawnTime)/.7);
+      const departure=1-smooth((Math.max(-distance,beat-target)-.65)/2.1);
       const alpha=arrival*departure;
       if(Math.abs(alpha-e.alpha)>.002 || (alpha===1 && e.alpha!==1)){
         for(const f of e.fadeMaterials){

@@ -28,6 +28,13 @@ export class Game {
     /**
      * @returns {number}
      */
+    get beat_rate() {
+        const ret = wasm.game_beat_rate(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
     get combo() {
         const ret = wasm.game_combo(this.__wbg_ptr);
         return ret >>> 0;
@@ -80,6 +87,12 @@ export class Game {
     }
     reset() {
         wasm.game_reset(this.__wbg_ptr);
+    }
+    /**
+     * @param {number} difficulty
+     */
+    set_difficulty(difficulty) {
+        wasm.game_set_difficulty(this.__wbg_ptr, difficulty);
     }
     /**
      * @returns {number}
