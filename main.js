@@ -1,8 +1,8 @@
 import init,{Game} from './pkg/santa_cruise.js';
 import {loadModels} from './js/models.js';
 import {createScene} from './js/scene.js';
-import {createEffects} from './js/effects.js';
-import {Audio} from './js/audio.js';
+import {createEffects} from './js/effects.js?v=6';
+import {Audio} from './js/audio.js?v=6';
 import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js';
 import {createTimingGuide} from './js/timing.js';
@@ -114,7 +114,7 @@ try{
   await init();game=new Game(13);
   const models=await loadModels();
   view=createScene($('#world'),models);
-  fx=createEffects(view.scene,view.camera,$('#overlay-effects'));
+  fx=createEffects(view.scene,view.camera,$('#overlay-effects'),()=>audio.boxDrop());
   primary.disabled=false;menuState('ready');requestAnimationFrame(frame);
 }catch(e){
   console.error(e);$('#error').hidden=false;

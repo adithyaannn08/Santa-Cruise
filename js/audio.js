@@ -90,11 +90,27 @@ export class Audio {
         return await this.ctx.decodeAudioData(await response.arrayBuffer());
       }catch(e){console.warn('Could not load audio',path,e);return null;}
     };
-    const [elf,bells,santa]=await Promise.all([
+    const [elf,bells,santa,drop]=await Promise.all([
       decode('../audio/elf-singing.mp3'),decode('../audio/soft-jingle-bells.mp3'),
-      decode('../audio/santa-ho-ho-ho.mp3')
+      decode('../audio/santa-ho-ho-ho.mp3'),decode('../audio/box-drop.mp3')
     ]);
-    return {elf,bells:bells?this.smoothLoop(bells):null,santa};
+    return {elf,bells:bells?this.smoothLoop(bells):null,santa,drop};
+  }
+  async boxDrop(){
+    if(!this.ctx||!this.samples||this.ctx.state!=='running')return;
+    const {drop}=await this.samples;
+    if(!drop||this.ctx.state!=='running')return;
+    const c=this.ctx,source=c.createBufferSource(),gain=c.createGain();
+    if(this.dropGain===undefined){
+      let peak=0;
+      for(let ch=0;ch<drop.numberOfChannels;ch++){
+        for(const sample of drop.getChannelData(ch))peak=Math.max(peak,Math.abs(sample));
+      }
+      this.dropGain=Math.min(.32,.22/Math.max(peak,.001));
+    }
+    source.buffer=drop;gain.gain.value=this.dropGain;
+    source.connect(gain);gain.connect(this.surroundBus);
+    source.onended=()=>{source.disconnect();gain.disconnect();};source.start();
   }
   smoothLoop(buffer){
     const c=this.ctx,fade=Math.min(Math.floor(c.sampleRate*.08),Math.floor(buffer.length/8));
