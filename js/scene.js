@@ -171,20 +171,24 @@ export function createScene(container,models) {
   groundGeo.setAttribute('uv',new T.BufferAttribute(snowUV,2));
   // The supplied snow maps share UVs and tiling. Only the color map uses sRGB.
   const textureLoader=new T.TextureLoader();
-  function snowTexture(file,color=false){
-    const tex=textureLoader.load(new URL('../textures/'+file,import.meta.url).href);
-    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(10,32);
-    tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-    tex.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
-    return tex;
-  }
   const snowGround=new T.MeshStandardMaterial({
-    vertexColors:true,map:snowTexture('snow-color.jpg',true),
-    normalMap:snowTexture('snow-normal.jpg'),normalScale:new T.Vector2(.7,.7),
-    roughness:1,roughnessMap:snowTexture('snow-roughness.jpg'),
-    aoMap:snowTexture('snow-ao.jpg'),aoMapIntensity:.65,
-    displacementMap:snowTexture('snow-height.png'),displacementScale:.06,displacementBias:-.03
+    vertexColors:true,normalScale:new T.Vector2(.7,.7),roughness:1,
+    aoMapIntensity:.65,displacementScale:.06,displacementBias:-.03
   });
+  // Keep the vertex-colored snow visible while each optional map downloads.
+  // An unloaded texture can otherwise make the entire planet render black.
+  for(const [file,slot,srgb] of [
+    ['snow-color.jpg','map',true],['snow-normal.jpg','normalMap',false],
+    ['snow-roughness.jpg','roughnessMap',false],['snow-ao.jpg','aoMap',false],
+    ['snow-height.png','displacementMap',false]
+  ]){
+    textureLoader.load(new URL('../textures/'+file,import.meta.url).href,tex=>{
+      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(10,32);
+      tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
+      snowGround[slot]=tex;snowGround.needsUpdate=true;
+    },undefined,()=>{});
+  }
   const terrain=new T.Mesh(groundGeo,snowGround);terrain.receiveShadow=true;world.add(terrain);
   const up=V(0,1,0);
   function orient(obj,p,theta=0) {

@@ -1,10 +1,10 @@
 import init,{Game} from './pkg/santa_cruise.js';
-import {loadModels} from './js/models.js';
-import {createScene} from './js/scene.js';
+import {loadModels} from './js/models.js?v=8';
+import {createScene} from './js/scene.js?v=8';
 import {createEffects} from './js/effects.js?v=6';
 import {Audio} from './js/audio.js?v=6';
 import {createNowPlaying} from './js/now-playing.js';
-import {createHud} from './js/hud.js';
+import {createHud} from './js/hud.js?v=8';
 import {createTimingGuide} from './js/timing.js';
 import {bindInput} from './js/input.js';
 
