@@ -2,6 +2,7 @@ import * as T from 'three';
 import { createClouds } from './clouds.js';
 import { REFILL_SECONDS, courierFlight } from './courier.js';
 import { CONFIG as C, surface } from './config.js';
+import { chimneySmokeColor } from './chimney-color.js';
 import { mesh, block, makeGift } from './models.js';
 const sphere=new T.SphereGeometry(1,12,10), cone=new T.ConeGeometry(1,1,9);
 const matCache=new Map();
@@ -260,7 +261,7 @@ export function createScene(container,models) {
     const g=new T.Group(); g.add(shadowModel(models.houses[lane].clone(true)));
     const smokeGeo=new T.BufferGeometry(), arr=new Float32Array(32*3);
     smokeGeo.setAttribute('position',new T.BufferAttribute(arr,3));
-    const smoke=new T.Points(smokeGeo,new T.PointsMaterial({color:new T.Color(C.colors[lane]).lerp(new T.Color(0xffffff),.12),map:cloudMap,size:1.0,transparent:true,opacity:.82,depthWrite:false}));
+    const smoke=new T.Points(smokeGeo,new T.PointsMaterial({color:chimneySmokeColor(lane),map:cloudMap,size:1.0,transparent:true,opacity:.82,depthWrite:false}));
     smoke.renderOrder=30;g.add(smoke);
     const halo=new T.Sprite(new T.SpriteMaterial({map:glowMap,color:C.colors[lane],
       transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}));
@@ -409,12 +410,12 @@ export function createScene(container,models) {
       const progress=1-refill/REFILL_SECONDS;
       const flight=courierFlight(progress);
       courier.position.set(flight.x,flight.y,flight.z);
-      // Present the elf and the crate toward the viewer on approach.
+      // Turn the complete elf assembly around from the previous orientation.
       const viewerYaw=Math.atan2(camera.position.x-flight.x,camera.position.z-flight.z);
       const turnT=Math.max(0,Math.min(1,(progress-.48)/.14));
       const turn=turnT*turnT*(3-2*turnT);
       const yawDelta=Math.atan2(Math.sin(flight.yaw-viewerYaw),Math.cos(flight.yaw-viewerYaw));
-      courier.rotation.y=viewerYaw+yawDelta*turn;
+      courier.rotation.y=viewerYaw+yawDelta*turn+Math.PI;
       courier.rotation.z=Math.sin(time*7)*.035;
       // Hold the crate just below the face, on the side opposite the jetpack.
       const carry=new T.Vector3(0,.88,.76).applyQuaternion(courier.quaternion).add(courier.position);

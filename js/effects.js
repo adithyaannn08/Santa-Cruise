@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { CONFIG as C, surface } from './config.js';
 import { makeGift } from './models.js';
+import { chimneySmokeColor } from './chimney-color.js';
 export function createEffects(scene,camera,container,onDrop) {
   const flights=[], bursts=[];
   const gifts=Array.from({length:12},()=>{const o=makeGift();scene.add(o);o.visible=false;return o;});
@@ -27,7 +28,7 @@ export function createEffects(scene,camera,container,onDrop) {
   }
   function updateTrail(f,t){
     const {ribbon,beads}=f.trail,geo=ribbon.geometry,pos=geo.attributes.position,col=geo.attributes.color;
-    ribbon.visible=beads.visible=t>0;color.set(C.colors[f.lane]);
+    ribbon.visible=beads.visible=t>0;chimneySmokeColor(f.lane,color);
     for(let j=0;j<segments;j++){
       const u=(j+1)/segments,at=Math.max(0,t-.28*(1-u));
       pathPoint(center,f.end,at);
