@@ -32,17 +32,17 @@ function setAuto(enabled){
 autoPlay.addEventListener('change',()=>setAuto(autoPlay.checked));
 setAuto(false);
 function menuState(mode){
-  state=mode; menu.hidden=mode==='playing';
+  state=mode; menu.dataset.mode=mode; menu.hidden=mode==='playing';
   nowPlaying.setVisible(mode==='playing');
   $('.controls').hidden=mode!=='playing'; $('.timing-guide').hidden=mode!=='playing';
   if(mode==='paused'){
     $('#menu-title').textContent='Paused';
     $('#menu-copy').textContent='The sleigh is waiting. Resume when you are ready.';
-    primary.textContent='Resume run';restart.hidden=false;
+    primary.textContent='Resume run';restart.hidden=false;$('#main-menu').hidden=false;
   } else if(mode==='ready'){
     $('#menu-title').textContent='Santa Cruise';
     $('#menu-copy').textContent='Fly over the snowy world. Press the matching lane when its colored tile crosses the glowing line.';
-    primary.textContent='Start sleigh ride';restart.hidden=true;
+    primary.textContent='Start sleigh ride';restart.hidden=true;$('#main-menu').hidden=true;
   }
 }
 async function play(){
@@ -82,6 +82,10 @@ bindInput({lane:n=>{if(!auto)lane(n);},refill,pause,restart:restartRun,blur:()=>
   autoplay:()=>{if(debug&&state==='playing')setAuto(!auto);}});
 primary.addEventListener('click',()=>state==='ready'?play():state==='paused'?play():null);
 restart.addEventListener('click',restartRun);
+$('#main-menu').addEventListener('click',()=>{
+  if(state!=='paused')return;
+  game.reset();audio.seek(0);menuState('ready');
+});
 $('#pause').addEventListener('click',pause);$('#refill').addEventListener('click',refill);
 function frame(now){
   const raw=last?(now-last)/1000:0, dt=Math.min(.05,raw);last=now;elapsed+=dt;

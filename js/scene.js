@@ -409,7 +409,12 @@ export function createScene(container,models) {
       const progress=1-refill/REFILL_SECONDS;
       const flight=courierFlight(progress);
       courier.position.set(flight.x,flight.y,flight.z);
-      courier.rotation.y=flight.yaw;
+      // Present the elf and the crate toward the viewer on approach.
+      const viewerYaw=Math.atan2(camera.position.x-flight.x,camera.position.z-flight.z);
+      const turnT=Math.max(0,Math.min(1,(progress-.48)/.14));
+      const turn=turnT*turnT*(3-2*turnT);
+      const yawDelta=Math.atan2(Math.sin(flight.yaw-viewerYaw),Math.cos(flight.yaw-viewerYaw));
+      courier.rotation.y=viewerYaw+yawDelta*turn;
       courier.rotation.z=Math.sin(time*7)*.035;
       // Hold the crate just below the face, on the side opposite the jetpack.
       const carry=new T.Vector3(0,.88,.76).applyQuaternion(courier.quaternion).add(courier.position);

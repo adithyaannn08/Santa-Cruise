@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
@@ -37,11 +37,14 @@
 </aside>
 <div id="menu" class="menu">
   <div class="panel">
+    <span class="menu-corner top-left" aria-hidden="true"></span><span class="menu-corner top-right" aria-hidden="true"></span>
+    <span class="menu-corner bottom-left" aria-hidden="true"></span><span class="menu-corner bottom-right" aria-hidden="true"></span>
     <div class="eyebrow"><span class="line"></span> CHRISTMAS EVE · ARCADE</div>
     <h1 id="menu-title">Santa Cruise</h1>
     <p id="menu-copy">Deliver gifts across a snow-covered world. Match each colored tile to the bright line, then press its matching lane.</p>
     <button id="primary" disabled>Loading village…</button>
     <button id="restart" class="secondary" hidden>Restart run</button>
+    <button id="main-menu" class="secondary" hidden>Main menu</button>
     <label class="music-option" for="auto-play">
       <span><strong>Auto play</strong><small>Play deliveries and request refills automatically</small></span>
       <input id="auto-play" type="checkbox" aria-label="Auto play">
@@ -65,6 +68,6 @@
 <div class="controls"><button id="pause" aria-label="Pause game">Ⅱ</button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button><span id="auto-indicator" hidden>AUTO</span></div>
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
-<script type="module" src="main.js?v=4"></script>
+<script type="module" src="main.js?v=5"></script>
 </body>
 </html>
