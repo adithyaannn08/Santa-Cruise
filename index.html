@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=11">
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
@@ -27,6 +27,9 @@
 <button data-lane="2" aria-label="Green chimney"><i></i></button>
 <button data-lane="3" aria-label="Gold chimney"><i></i></button>
 </nav>
+<div class="lane-keys" aria-label="Current lane keys">
+  <span id="lane-key-0"></span><span id="lane-key-1"></span><span id="lane-key-2"></span><span id="lane-key-3"></span>
+</div>
 </div>
 <aside id="now-playing" class="now-playing" hidden aria-label="Music player">
   <button class="track-tab" aria-label="Toggle now playing card" aria-expanded="false">♫</button>
@@ -46,6 +49,7 @@
     <small id="asset-status" role="status" hidden></small>
     <button id="restart" class="secondary" hidden>Restart run</button>
     <button id="main-menu" class="secondary" hidden>Main menu</button>
+    <button id="open-keys" class="secondary" type="button">Custom keys</button>
     <label class="music-option" for="auto-play">
       <span><strong>Auto play</strong><small>Play deliveries and request refills automatically</small></span>
       <input id="auto-play" type="checkbox" aria-label="Auto play">
@@ -66,11 +70,23 @@
     <div class="panel-foot"><span>✦</span> ENDLESS RHYTHM RUN</div>
   </div>
 </div>
+<dialog id="key-dialog" aria-labelledby="key-title">
+  <div class="key-dialog-content">
+    <h2 id="key-title">Custom keys</h2>
+    <p id="key-hint" aria-live="polite">Right-click a key, or click it, then press the new key.</p>
+    <div id="key-list"></div>
+    <div class="key-actions">
+      <button id="cancel-capture" class="secondary" hidden>Cancel change</button>
+      <button id="reset-keys" class="secondary">Restore defaults</button>
+      <button id="close-keys" class="secondary">Done</button>
+    </div>
+  </div>
+</dialog>
 <div class="controls"><button id="pause" aria-label="Open pause menu">Ⅱ <span>Menu</span></button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button><span id="auto-indicator" hidden>AUTO</span></div>
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
 <script type="module">
-  import('./main.js?v=10').catch(error=>{
+  import('./main.js?v=11').catch(error=>{
     console.error(error);
     document.querySelector('#primary').textContent='Unable to load';
     const message=document.querySelector('#error');

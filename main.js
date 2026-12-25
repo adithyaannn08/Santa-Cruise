@@ -6,13 +6,17 @@ import {Audio} from './js/audio.js?v=6';
 import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js?v=8';
 import {createTimingGuide} from './js/timing.js';
-import {bindInput} from './js/input.js';
+import {bindInput} from './js/input.js?v=11';
+import {createKeyBindings} from './js/key-bindings.js';
+import {createKeySettings} from './js/key-settings.js';
 
 const $=s=>document.querySelector(s);
 const menu=$('#menu'), primary=$('#primary'), restart=$('#restart');
 const debug=new URLSearchParams(location.search).get('debug')==='1';
 const audio=new Audio(), hud=createHud(), timingGuide=createTimingGuide();
 const nowPlaying=createNowPlaying();
+const bindings=createKeyBindings();
+createKeySettings(bindings);
 audio.onTrack=track=>nowPlaying.show(track);
 document.querySelectorAll('[data-volume]').forEach(input=>{
   const key=input.dataset.volume,output=document.querySelector('#'+key+'-volume-value');
@@ -78,7 +82,7 @@ function processEvents(){
     else if(kind===6)audio.cue('arrival');
   }
 }
-bindInput({lane:n=>{if(!auto)lane(n);},refill,pause,restart:restartRun,blur:()=>{if(state==='playing')pause();},
+bindInput({bindings,mode:()=>state,lane:n=>{if(!auto)lane(n);},refill,pause,restart:restartRun,blur:()=>{if(state==='playing')pause();},
   autoplay:()=>{if(debug&&state==='playing')setAuto(!auto);}});
 primary.addEventListener('click',()=>state==='ready'?play():state==='paused'?play():null);
 restart.addEventListener('click',restartRun);
