@@ -1,6 +1,7 @@
 @font-face{font-family:LastChristmas;src:url("./fonts/LastChristmas.otf") format("opentype");font-display:swap}
 :root{color-scheme:dark;--gold:#ffce78;--ink:#101b31;--script:LastChristmas,"Great Vibes",cursive;font-family:Inter,"Segoe UI",Arial,sans-serif}
 *{box-sizing:border-box}html,body,#world,#overlay-effects{width:100%;height:100%;margin:0;overflow:hidden}
+*{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 body{background:#101d35;color:#fff0d4}#world,#overlay-effects{position:fixed;inset:0}
 canvas{display:block}#overlay-effects{pointer-events:none}
 button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:2px solid #fff1ac;outline-offset:4px}
