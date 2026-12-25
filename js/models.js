@@ -55,13 +55,26 @@ function fallbackSleigh() {
 }
 export async function loadModels() {
   const loader=new GLTFLoader();
+  // Start the large downloads together. A slow or unavailable model must
+  // never prevent the game from starting with its fallback geometry.
+  const assets={};
+  for(const name of ['house','trees','sleigh','elf']){
+    const path='models/'+name+'.glb';
+    let timer;
+    assets[path]=Promise.race([
+      loader.loadAsync(path),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Model load timed out: '+path)),12000);})
+    ]).finally(()=>clearTimeout(timer));
+    // Attach a rejection handler immediately while the other models load.
+    assets[path].catch(()=>{});
+  }
   async function load(path,spec,fallback) {
-    try { return batchStatic(normalize((await loader.loadAsync(path)).scene,spec)); }
+    try { return batchStatic(normalize((await assets[path]).scene,spec)); }
     catch(e) { console.warn('Model unavailable, using primitives',path,e); return normalize(fallback(),spec); }
   }
   let house, trees=[];
   try {
-    const gltf=await loader.loadAsync('models/house.glb');
+    const gltf=await assets['models/house.glb'];
     gltf.scene.updateMatrixWorld(true);
     house=batchStatic(normalize(gltf.scene,C.house));
   } catch(e) {
@@ -69,7 +82,7 @@ export async function loadModels() {
     house=normalize(fallbackHouse(),C.house);
   }
   try {
-    const pack=await loader.loadAsync('models/trees.glb');pack.scene.updateMatrixWorld(true);
+    const pack=await assets['models/trees.glb'];pack.scene.updateMatrixWorld(true);
     for(const i of [1,2,8,9]){
       const node=pack.scene.getObjectByName('_'+i+'_tree');
       if(!node)continue;
@@ -93,7 +106,7 @@ export async function loadModels() {
   });
   const sleigh=await load('models/sleigh.glb',C.sleigh,fallbackSleigh);
   let elf=null;
-  try{elf=batchStatic(normalize((await loader.loadAsync('models/elf.glb')).scene,C.elf));}
+  try{elf=batchStatic(normalize((await assets['models/elf.glb']).scene,C.elf));}
   catch(e){console.warn('Elf model unavailable',e);}
   let found=false; const names=new Set();
   house.userData.names?.forEach(n=>names.add(n));

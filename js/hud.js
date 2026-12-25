@@ -1,10 +1,14 @@
 import { loadNixieDigits } from './nixie.js';
 export function createHud() {
   const combo=document.querySelector('#combo-digits'), ammo=document.querySelector('#ammo-digits');
-  let images=null;
-  loadNixieDigits().then(result=>{
-    images=result;combo.dataset.value='';ammo.dataset.value='';
-  }).catch(e=>console.warn('Using CSS Nixie display',e));
+  let images=null,detailsStarted=false;
+  function loadDetails(){
+    if(detailsStarted)return;
+    detailsStarted=true;
+    loadNixieDigits().then(result=>{
+      images=result;combo.dataset.value='';ammo.dataset.value='';
+    }).catch(e=>console.warn('Using CSS Nixie display',e));
+  }
   function tubes(el,value,width){
     const s=String(value).padStart(width,'0');
     if(el.dataset.value===s)return;
@@ -21,7 +25,7 @@ export function createHud() {
       const lit=document.createElement('b');lit.textContent=c;tube.append(ghost,lit);return tube;
     }));
   }
-  return {update(game,fps,debug){
+  return {loadDetails,update(game,fps,debug){
     tubes(combo,game.combo,2);tubes(ammo,game.ammo,3);
     document.querySelector('#speed-fill').style.width=((game.speed-.7)/.9*100)+'%';
     const refill=document.querySelector('#refill-count');

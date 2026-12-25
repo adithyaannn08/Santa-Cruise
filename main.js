@@ -111,14 +111,23 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 try{
-  await init();game=new Game(13);
+  let initTimer;
+  try{
+    await Promise.race([init(),new Promise((_,reject)=>{
+      initTimer=setTimeout(()=>reject(new Error('Game engine download timed out')),15000);
+    })]);
+  }finally{clearTimeout(initTimer);}
+  game=new Game(13);
+  primary.textContent='Loading village models…';
   const models=await loadModels();
   view=createScene($('#world'),models);
   fx=createEffects(view.scene,view.camera,$('#overlay-effects'),()=>audio.boxDrop());
   primary.disabled=false;menuState('ready');requestAnimationFrame(frame);
+  // The CSS readout is ready immediately. Render the optional 3D tubes later.
+  setTimeout(()=>hud.loadDetails(),1500);
 }catch(e){
   console.error(e);$('#error').hidden=false;
-  $('#error').textContent='The village could not load. Build the WASM package and reload the page.';
+  $('#error').textContent='The game could not start. Reload the page to try again.';
   primary.textContent='Unable to load';
 }
 

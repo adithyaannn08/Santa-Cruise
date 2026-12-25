@@ -68,6 +68,14 @@
 <div class="controls"><button id="pause" aria-label="Open pause menu">Ⅱ <span>Menu</span></button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button><span id="auto-indicator" hidden>AUTO</span></div>
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
-<script type="module" src="main.js?v=6"></script>
+<script type="module">
+  import('./main.js?v=7').catch(error=>{
+    console.error(error);
+    document.querySelector('#primary').textContent='Unable to load';
+    const message=document.querySelector('#error');
+    message.textContent='The game could not start. Reload the page to try again.';
+    message.hidden=false;
+  });
+</script>
 </body>
 </html>
