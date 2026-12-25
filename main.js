@@ -1,10 +1,10 @@
 import init,{Game} from './pkg/santa_cruise.js';
-import {fallbackModels,loadModels} from './js/models.js?v=10';
+import {fallbackModels,loadModels} from './js/models.js?v=11';
 import {createScene} from './js/scene.js?v=9';
 import {createEffects} from './js/effects.js?v=6';
 import {Audio} from './js/audio.js?v=6';
 import {createNowPlaying} from './js/now-playing.js';
-import {createHud} from './js/hud.js?v=8';
+import {createHud} from './js/hud.js?v=9';
 import {createTimingGuide} from './js/timing.js';
 import {bindInput} from './js/input.js?v=11';
 import {createKeyBindings} from './js/key-bindings.js';
@@ -124,22 +124,35 @@ try{
   game=new Game(13);
   view=createScene($('#world'),fallbackModels());
   fx=createEffects(view.scene,view.camera,$('#overlay-effects'),()=>audio.boxDrop());
-  primary.disabled=false;menuState('ready');requestAnimationFrame(frame);
-  const assetStatus=$('#asset-status');
-  let loaded=0;
-  assetStatus.hidden=false;assetStatus.textContent='Loading detailed models · 0 / 4';
-  loadModels((key,value)=>{
-    view.setModels(key,value);
-    loaded++;assetStatus.textContent='Loading detailed models · '+loaded+' / 4';
-  }).finally(()=>{
-    if(loaded===4)assetStatus.hidden=true;
-    else assetStatus.textContent='Some detailed models could not load. Refresh to retry.';
-  });
-  // The CSS readout is ready immediately. Render the optional 3D tubes later.
-  setTimeout(()=>hud.loadDetails(),1500);
+  const progress=$('#loading-progress'), status=$('#loading-status');
+  let loaded=0, modelTimer;
+  const reportModel=()=>{
+    if (!$('#loading-retry').hidden) return;
+    progress.value=++loaded;
+    status.textContent='Loading models · '+loaded+' / '+progress.max;
+  };
+  progress.value=0;
+  status.textContent='Loading models · 0 / '+progress.max;
+  try{
+    await Promise.race([
+      Promise.all([
+        loadModels((key,value)=>{view.setModels(key,value);reportModel();}),
+        hud.loadDetails().then(reportModel)
+      ]),
+      new Promise((_,reject)=>{
+        modelTimer=setTimeout(()=>reject(new Error('Model loading timed out')),60000);
+      })
+    ]);
+  }catch(error){
+    window.showLoadingError('The models could not finish loading. Try again.');
+    throw error;
+  }finally{clearTimeout(modelTimer);}
+  primary.disabled=false;
+  menuState('ready');
+  frame(performance.now());
+  $('#loading-screen').hidden=true;
+  primary.focus({preventScroll:true});
 }catch(e){
-  console.error(e);$('#error').hidden=false;
-  $('#error').textContent='The game could not start. Reload the page to try again.';
-  primary.textContent='Unable to load';
+  console.error(e);
+  if($('#loading-retry').hidden)window.showLoadingError();
 }
-

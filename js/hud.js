@@ -1,13 +1,11 @@
 import { loadNixieDigits } from './nixie.js';
 export function createHud() {
   const combo=document.querySelector('#combo-digits'), ammo=document.querySelector('#ammo-digits');
-  let images=null,detailsStarted=false;
+  let images=null;
   function loadDetails(){
-    if(detailsStarted)return;
-    detailsStarted=true;
-    loadNixieDigits().then(result=>{
+    return loadNixieDigits().then(result=>{
       images=result;combo.dataset.value='';ammo.dataset.value='';
-    }).catch(e=>console.warn('Using CSS Nixie display',e));
+    });
   }
   function tubes(el,value,width){
     const s=String(value).padStart(width,'0');

@@ -134,7 +134,7 @@ export async function loadModels(onUpdate) {
         const gltf=await loader.loadAsync(new URL('../models/'+asset+'.glb',import.meta.url).href);
         gltf.scene.updateMatrixWorld(true);
         onUpdate(key,prepare[key](gltf));
-      }catch(e){console.warn('Could not load '+file+' model; keeping fallback',e);}
+      }catch(e){throw new Error('Could not load '+file+' model',{cause:e});}
     }));
 }
 export function makeGift(color=0xe94b48) {
