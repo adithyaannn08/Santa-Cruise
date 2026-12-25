@@ -10,7 +10,7 @@ The generated `pkg/` and pinned local Three.js modules are included. From this d
 python -m http.server 8000
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Click **Start sleigh ride** to enable audio. A WebGL-capable desktop browser is recommended.
+Open (https://santa-cruise.vercel.app). Click **Start sleigh ride** to enable audio. A WebGL-capable desktop browser is recommended.
 
 To rebuild, install Rust with rustup, then run
 
