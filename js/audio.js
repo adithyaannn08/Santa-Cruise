@@ -1,10 +1,10 @@
 import { REFILL_SECONDS, courierFlight } from './courier.js';
-import { MusicPlayer } from './music.js?v=13';
+import { MusicPlayer } from './music.js?v=14';
 export class Audio {
   constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.lastBeat=0;
     this.samples=null;this.ambience=null;this.elfSource=null;this.elfPan=null;
     this.elfToken=0;this.refillRemaining=0;this.santaSource=null;this.santaToken=0;
-    this.musicBus=null;this.surroundBus=null;this.player=null;this.onTrack=null;this.ducked=false;
+    this.customTrack=null;this.musicBus=null;this.surroundBus=null;this.player=null;this.onTrack=null;this.ducked=false;
     this.volumes={main:70,music:55,surround:75};
     try{
       const saved=JSON.parse(localStorage.getItem('santa-cruise-volumes')||'{}');
@@ -24,6 +24,7 @@ export class Audio {
       this.surroundBus=this.ctx.createGain();this.surroundBus.gain.value=this.volumes.surround/100;
       this.surroundBus.connect(this.bus);
       this.player=new MusicPlayer(this.ctx,this.musicBus,track=>this.onTrack?.(track));
+      if(this.customTrack)this.player.useSong(this.customTrack);
     }
     const resume=this.ctx.resume();
     this.player.play();
@@ -32,6 +33,12 @@ export class Audio {
     this.samples.then(({bells})=>{
       if(bells&&!this.ambience&&this.ctx.state==='running')this.startAmbience(bells);
     });
+  }
+  useSong(track){
+    const previous=this.customTrack;
+    this.customTrack=track;
+    this.player?.useSong(track);
+    if(previous)URL.revokeObjectURL(previous.url);
   }
   pause(){this.player?.pause();if(this.ctx?.state==='running') this.ctx.suspend();}
   seek(beat=0){

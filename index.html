@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=14">
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
@@ -61,6 +61,13 @@
       <span><strong>Auto play</strong><small>Play deliveries and request refills automatically</small></span>
       <input id="auto-play" type="checkbox" aria-label="Auto play">
     </label>
+    <fieldset class="adaptive-controls">
+      <legend>Adaptive mode</legend>
+      <label for="adaptive-song">Choose a song</label>
+      <input id="adaptive-song" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac">
+      <small id="adaptive-status" role="status"></small>
+      <button id="default-playlist" class="secondary" type="button" hidden>Use default playlist</button>
+    </fieldset>
     <fieldset class="volume-controls">
       <legend>Volume</legend>
       <label for="main-volume"><span>Main volume</span><output id="main-volume-value"></output></label>
@@ -95,7 +102,7 @@
     document.querySelector('#loading-status').textContent=message;
     retry.hidden=false;
   };
-  import('./main.js?v=13').catch(error=>{
+  import('./main.js?v=14').catch(error=>{
     console.error(error);
     if (document.querySelector('#loading-retry').hidden) window.showLoadingError();
 

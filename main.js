@@ -2,12 +2,13 @@ import init,{Game} from './pkg/santa_cruise.js?v=13';
 import {fallbackModels,loadModels} from './js/models.js?v=11';
 import {createScene} from './js/scene.js?v=9';
 import {createEffects} from './js/effects.js?v=6';
-import {Audio} from './js/audio.js?v=13';
+import {Audio} from './js/audio.js?v=14';
 import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js?v=9';
 import {createTimingGuide} from './js/timing.js';
 import {bindInput} from './js/input.js?v=11';
 import {createKeyBindings} from './js/key-bindings.js';
+import {analyzeSong} from './js/song-analysis.js';
 import {createKeySettings} from './js/key-settings.js';
 
 const $=s=>document.querySelector(s);
@@ -27,6 +28,40 @@ document.querySelectorAll('[data-volume]').forEach(input=>{
 });
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
 let beatOrigin=0;
+const songInput=$('#adaptive-song'), songStatus=$('#adaptive-status'), playlistButton=$('#default-playlist');
+let analyzingSong=false;
+songInput.addEventListener('change',async()=>{
+  const file=songInput.files[0];
+  if(!file)return;
+  analyzingSong=true;
+  songInput.disabled=true;
+  playlistButton.disabled=true;
+  primary.disabled=true;
+  restart.disabled=true;
+  songStatus.textContent='Analyzing the beat…';
+  try{
+    const grid=await analyzeSong(file);
+    const title=file.name.replace(/\.[^.]+$/,'');
+    audio.useSong({...grid,title,artist:'Adaptive mode',url:URL.createObjectURL(file)});
+    songStatus.textContent=title;
+    playlistButton.hidden=false;
+  }catch(error){
+    console.warn('Could not analyze the selected song',error);
+    songStatus.textContent='Could not read that audio file. Choose another song.';
+  }finally{
+    analyzingSong=false;
+    songInput.disabled=false;
+    playlistButton.disabled=false;
+    primary.disabled=false;
+    restart.disabled=false;
+    songInput.value='';
+  }
+});
+playlistButton.addEventListener('click',()=>{
+  audio.useSong(null);
+  songStatus.textContent='';
+  playlistButton.hidden=true;
+});
 const autoPlay=$('#auto-play'),autoIndicator=$('#auto-indicator');
 function setAuto(enabled){
   auto=enabled;autoPlay.checked=enabled;autoIndicator.hidden=!enabled;
@@ -48,7 +83,7 @@ function menuState(mode){
   }
 }
 async function play(){
-  if(state==='loading')return;
+  if(state==='loading'||analyzingSong)return;
   game.start();menuState('playing');last=0;
   try{await audio.start();}catch(e){console.warn('Audio unavailable',e);}
 }
@@ -65,7 +100,7 @@ function restartRun(){
   resetRun();last=0;play();
 }
 function lane(n){
-  if(state!=='playing'||(audio.player?.active&&audio.player.phase!=='playing'))return;
+  if(state!=='playing')return;
   const before=game.combo;
   game.press_lane(n);
   const voiceInterval=auto?20:10;
@@ -98,7 +133,7 @@ function frame(now){
   if(raw>0)fps=fps*.94+(1/raw)*.06;
   if(state==='playing'){
     if(audio.player?.active){
-      const {beat,rate}=audio.player.beatPosition();
+      const {beat,rate}=audio.player.beatPosition(dt);
       game.update_synced(dt,beat-beatOrigin,rate);
     }else game.update(dt);
     if(auto){
