@@ -30,6 +30,7 @@ pub struct Game {
     rng: u32,
     beat: f64,
     speed: f64,
+    beat_rate: f64,
     combo: u32,
     ammo: u32,
     refill: f64,
@@ -93,6 +94,7 @@ impl Game {
             rng: seed.max(1),
             beat: 0.0,
             speed: START_SPEED,
+            beat_rate: BPM / 60.0,
             combo: 0,
             ammo: CAP,
             refill: 0.0,
@@ -122,8 +124,22 @@ impl Game {
         if !self.running || !dt.is_finite() {
             return;
         }
+        self.beat_rate = BPM * self.speed / 60.0;
+        self.beat += dt.clamp(0.0, MAX_DT) * self.beat_rate;
+        self.tick(dt);
+    }
+    pub fn update_synced(&mut self, dt: f64, beat: f64, rate: f64) {
+        if !self.running || !dt.is_finite() || !beat.is_finite() || !rate.is_finite() {
+            return;
+        }
+        self.beat_rate = rate.max(0.1);
+        self.beat = self.beat.max(beat);
+        self.tick(dt);
+    }
+}
+impl Game {
+    fn tick(&mut self, dt: f64) {
         let dt = dt.clamp(0.0, MAX_DT);
-        self.beat += dt * BPM * self.speed / 60.0;
         self.wobble = (self.wobble - dt).max(0.0);
         if self.refill > 0.0 {
             self.refill = (self.refill - dt).max(0.0);
@@ -132,7 +148,7 @@ impl Game {
                 self.event(6, 0, 0);
             }
         }
-        let window = GOOD * BPM * self.speed / 60.0;
+        let window = GOOD * self.beat_rate;
         let mut expired = Vec::new();
         for h in &mut self.houses {
             if h.status == 0 && self.beat - h.beat > window {
@@ -147,11 +163,14 @@ impl Game {
         self.houses.retain(|h| self.beat - h.beat < RECYCLE_BEHIND);
         self.spawn();
     }
+}
+#[wasm_bindgen]
+impl Game {
     pub fn press_lane(&mut self, lane: u32) {
         if !self.running || lane > 3 {
             return;
         }
-        let rate = BPM * self.speed / 60.0;
+        let rate = self.beat_rate;
         let found = self
             .houses
             .iter()

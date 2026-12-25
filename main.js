@@ -1,8 +1,8 @@
-import init,{Game} from './pkg/santa_cruise.js';
+import init,{Game} from './pkg/santa_cruise.js?v=13';
 import {fallbackModels,loadModels} from './js/models.js?v=11';
 import {createScene} from './js/scene.js?v=9';
 import {createEffects} from './js/effects.js?v=6';
-import {Audio} from './js/audio.js?v=6';
+import {Audio} from './js/audio.js?v=13';
 import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js?v=9';
 import {createTimingGuide} from './js/timing.js';
@@ -25,10 +25,8 @@ document.querySelectorAll('[data-volume]').forEach(input=>{
     output.textContent=input.value+'%';audio.setVolume(key,input.value);
   });
 });
-const muteMusic=$('#mute-music');
-if(muteMusic)muteMusic.checked=audio.musicMuted;
-muteMusic?.addEventListener('change',()=>audio.setMusicMuted(muteMusic.checked));
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
+let beatOrigin=0;
 const autoPlay=$('#auto-play'),autoIndicator=$('#auto-indicator');
 function setAuto(enabled){
   auto=enabled;autoPlay.checked=enabled;autoIndicator.hidden=!enabled;
@@ -58,12 +56,16 @@ function pause(){
   if(state==='playing'){game.pause();audio.pause();menuState('paused');}
   else if(state==='paused')play();
 }
+function resetRun(){
+  beatOrigin=Math.floor(audio.player?.beatPosition().beat ?? 0);
+  game.reset();audio.seek(0);
+}
 function restartRun(){
   if(!game)return;
-  game.reset();audio.seek(0);last=0;play();
+  resetRun();last=0;play();
 }
 function lane(n){
-  if(state!=='playing')return;
+  if(state!=='playing'||(audio.player?.active&&audio.player.phase!=='playing'))return;
   const before=game.combo;
   game.press_lane(n);
   const voiceInterval=auto?20:10;
@@ -88,14 +90,17 @@ primary.addEventListener('click',()=>state==='ready'?play():state==='paused'?pla
 restart.addEventListener('click',restartRun);
 $('#main-menu').addEventListener('click',()=>{
   if(state!=='paused')return;
-  game.reset();audio.seek(0);menuState('ready');
+  resetRun();menuState('ready');
 });
 $('#pause').addEventListener('click',pause);$('#refill').addEventListener('click',refill);
 function frame(now){
   const raw=last?(now-last)/1000:0, dt=Math.min(.05,raw);last=now;elapsed+=dt;
   if(raw>0)fps=fps*.94+(1/raw)*.06;
   if(state==='playing'){
-    game.update(dt);
+    if(audio.player?.active){
+      const {beat,rate}=audio.player.beatPosition();
+      game.update_synced(dt,beat-beatOrigin,rate);
+    }else game.update(dt);
     if(auto){
       if(game.ammo<=45 && game.refill===0)game.request_refill();
       const h=game.houses();

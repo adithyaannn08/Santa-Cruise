@@ -105,6 +105,14 @@ export class Game {
         wasm.game_update(this.__wbg_ptr, dt);
     }
     /**
+     * @param {number} dt
+     * @param {number} beat
+     * @param {number} rate
+     */
+    update_synced(dt, beat, rate) {
+        wasm.game_update_synced(this.__wbg_ptr, dt, beat, rate);
+    }
+    /**
      * @returns {number}
      */
     get wobble() {

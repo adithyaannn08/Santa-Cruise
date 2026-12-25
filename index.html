@@ -61,10 +61,6 @@
       <span><strong>Auto play</strong><small>Play deliveries and request refills automatically</small></span>
       <input id="auto-play" type="checkbox" aria-label="Auto play">
     </label>
-    <label class="music-option" for="mute-music">
-      <span><strong>Mute music</strong><small>Santa, elf and bells stay audible</small></span>
-      <input id="mute-music" type="checkbox" aria-label="Mute music">
-    </label>
     <fieldset class="volume-controls">
       <legend>Volume</legend>
       <label for="main-volume"><span>Main volume</span><output id="main-volume-value"></output></label>
@@ -99,7 +95,7 @@
     document.querySelector('#loading-status').textContent=message;
     retry.hidden=false;
   };
-  import('./main.js?v=12').catch(error=>{
+  import('./main.js?v=13').catch(error=>{
     console.error(error);
     if (document.querySelector('#loading-retry').hidden) window.showLoadingError();
 

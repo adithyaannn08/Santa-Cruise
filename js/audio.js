@@ -1,5 +1,5 @@
 import { REFILL_SECONDS, courierFlight } from './courier.js';
-import { MusicPlayer } from './music.js';
+import { MusicPlayer } from './music.js?v=13';
 export class Audio {
   constructor(){this.ctx=null;this.next=0;this.speed=1;this.bus=null;this.lastBeat=0;
     this.samples=null;this.ambience=null;this.elfSource=null;this.elfPan=null;
@@ -12,8 +12,6 @@ export class Audio {
         if(Number.isFinite(saved[key]))this.volumes[key]=Math.max(0,Math.min(100,saved[key]));
       }
     }catch{}
-    try{this.musicMuted=localStorage.getItem('santa-cruise-music-muted')==='true';}
-    catch{this.musicMuted=false;}
   }
   async start(){
     if(!this.ctx){
@@ -21,7 +19,7 @@ export class Audio {
       this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=this.volumes.main/100;
       this.bus.connect(this.ctx.destination);
       this.musicBus=this.ctx.createGain();
-      this.musicBus.gain.value=this.musicMuted?0:this.volumes.music/100;
+      this.musicBus.gain.value=this.volumes.music/100;
       this.musicBus.connect(this.bus);
       this.surroundBus=this.ctx.createGain();this.surroundBus.gain.value=this.volumes.surround/100;
       this.surroundBus.connect(this.bus);
@@ -39,11 +37,6 @@ export class Audio {
   seek(beat=0){
     this.next=beat;this.lastBeat=beat;this.stopElf();this.stopSanta();
   }
-  setMusicMuted(muted){
-    this.musicMuted=Boolean(muted);
-    try{localStorage.setItem('santa-cruise-music-muted',String(this.musicMuted));}catch{}
-    this.updateMusicLevel();
-  }
   setVolume(key,value){
     if(!(key in this.volumes))return;
     this.volumes[key]=Math.max(0,Math.min(100,Number(value)||0));
@@ -57,7 +50,7 @@ export class Audio {
   updateMusicLevel(){
     if(!this.musicBus)return;
     const now=this.ctx.currentTime,g=this.musicBus.gain;
-    g.cancelScheduledValues(now);g.setTargetAtTime(this.musicMuted ? 0 : this.volumes.music/100*(this.ducked ? .55 : 1),now,.045);
+    g.cancelScheduledValues(now);g.setTargetAtTime(this.volumes.music/100*(this.ducked ? .55 : 1),now,.045);
   }
   stopSanta(){
     this.santaToken++;

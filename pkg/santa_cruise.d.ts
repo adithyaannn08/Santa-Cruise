@@ -13,6 +13,7 @@ export class Game {
     reset(): void;
     start(): void;
     update(dt: number): void;
+    update_synced(dt: number, beat: number, rate: number): void;
     readonly ammo: number;
     readonly beat: number;
     readonly combo: number;
@@ -42,6 +43,7 @@ export interface InitOutput {
     readonly game_start: (a: number) => void;
     readonly game_timing_error: (a: number) => number;
     readonly game_update: (a: number, b: number) => void;
+    readonly game_update_synced: (a: number, b: number, c: number, d: number) => void;
     readonly game_wobble: (a: number) => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

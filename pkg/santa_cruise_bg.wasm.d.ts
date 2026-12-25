@@ -17,6 +17,7 @@ export const game_speed: (a: number) => number;
 export const game_start: (a: number) => void;
 export const game_timing_error: (a: number) => number;
 export const game_update: (a: number, b: number) => void;
+export const game_update_synced: (a: number, b: number, c: number, d: number) => void;
 export const game_wobble: (a: number) => number;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_free: (a: number, b: number, c: number) => void;
