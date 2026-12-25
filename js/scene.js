@@ -363,7 +363,10 @@ export function createScene(container,models) {
   face.position.z=.406;crate.add(face);
   crate.add(block(0xf0bb53,0,0,0,.83,.075,.83));
   crate.add(block(0xc08a43,-.45,.05,0,.37,.50,.5),block(0xc08a43,.45,.05,0,.37,.50,.5));
-  shadowModel(courier);shadowModel(crate);scene.add(crate); crate.visible=false;
+  shadowModel(courier);shadowModel(crate);
+  const carryPosition=new T.Vector3(0,.88,.76),handoffPosition=new T.Vector3(0,47.25,.9);
+  const releasePosition=new T.Vector3(),releaseRotation=new T.Quaternion(),handoffRotation=new T.Quaternion();
+  courier.add(crate);crate.position.copy(carryPosition);crate.scale.setScalar(.60);crate.visible=false;
   const snowGeo2=new T.BufferGeometry(), snowPos=new Float32Array(900*3), snowBase=[];
   for(let i=0;i<900;i++){const p=[(random()-.5)*65,39+random()*22,18-random()*65]; snowBase.push(p); snowPos.set(p,i*3);}
   snowGeo2.setAttribute('position',new T.BufferAttribute(snowPos,3));
@@ -417,11 +420,21 @@ export function createScene(container,models) {
       const yawDelta=Math.atan2(Math.sin(flight.yaw-viewerYaw),Math.cos(flight.yaw-viewerYaw));
       courier.rotation.y=viewerYaw+yawDelta*turn+Math.PI;
       courier.rotation.z=Math.sin(time*7)*.035;
-      // Hold the crate just below the face, on the side opposite the jetpack.
-      const carry=new T.Vector3(0,.88,.76).applyQuaternion(courier.quaternion).add(courier.position);
-      crate.position.copy(carry).lerp(new T.Vector3(0,47.25,.9),flight.drop);
-      crate.rotation.y=courier.rotation.y*(1-flight.drop);
-      crate.scale.setScalar(.60);
+      // Keep the crate in the elf's local space until the handoff begins.
+      if(progress<.40){
+        if(crate.parent!==courier)courier.add(crate);
+        crate.position.copy(carryPosition);crate.quaternion.identity();
+      } else {
+        if(crate.parent===courier){
+          courier.updateMatrixWorld(true);
+          scene.attach(crate);
+          releasePosition.copy(crate.position);releaseRotation.copy(crate.quaternion);
+        }
+        const handoff=flight.drop;
+        crate.position.copy(releasePosition).lerp(handoffPosition,handoff);
+        crate.position.y+=Math.sin(Math.PI*handoff)*.35;
+        crate.quaternion.copy(releaseRotation).slerp(handoffRotation,handoff);
+      }
       songNotes.forEach((note,i)=>{
         const f=(time*.62+i/8)%1,side=i%2?1:-1;
         note.position.set(side*(.24+f*.38),1.12+f*.86,-.28+f*.53);
