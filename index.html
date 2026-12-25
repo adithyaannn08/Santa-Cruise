@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.svg"><title>Santa Cruise · Christmas Rhythm Arcade</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
@@ -35,7 +35,7 @@
     <span class="track-artist"></span><small class="track-count"></small>
   </div>
 </aside>
-<div id="menu" class="menu">
+<div id="menu" class="menu" data-mode="ready">
   <div class="panel">
     <span class="menu-corner top-left" aria-hidden="true"></span><span class="menu-corner top-right" aria-hidden="true"></span>
     <span class="menu-corner bottom-left" aria-hidden="true"></span><span class="menu-corner bottom-right" aria-hidden="true"></span>
@@ -65,7 +65,7 @@
     <div class="panel-foot"><span>✦</span> ENDLESS RHYTHM RUN</div>
   </div>
 </div>
-<div class="controls"><button id="pause" aria-label="Pause game">Ⅱ</button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button><span id="auto-indicator" hidden>AUTO</span></div>
+<div class="controls"><button id="pause" aria-label="Open pause menu">Ⅱ <span>Menu</span></button><button id="refill" aria-label="Request refill">↻ <span>Refill</span></button><span id="auto-indicator" hidden>AUTO</span></div>
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
 <script type="module" src="main.js?v=5"></script>
