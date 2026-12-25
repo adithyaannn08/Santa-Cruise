@@ -499,7 +499,7 @@ export function createScene(container,models) {
     trailGeo.attributes.position.needsUpdate=true;
     renderer.render(scene,camera);
   }
-  function sync(flat,beat,time,distancePerBeat) {
+  function sync(flat,beat,time,housePositions,flightDistance) {
     const active=new Set(); let nearest=Infinity;
     strikeRings.forEach(r=>{r.material.opacity=.82;});
     for(let j=0;j<flat.length;j+=4){
@@ -509,7 +509,7 @@ export function createScene(container,models) {
       if(!e) continue;
       if(e.id!==id){e.id=id;e.spawnTime=time;}
       active.add(e); e.g.visible=true;
-      const distance=(target-beat)*distancePerBeat;
+      const distance=housePositions.get(id)-flightDistance;
       const theta=distance*C.radiansPerBeat, phi=C.lanes[lane];
       if(status===0){
         const ring=strikeRings[lane];

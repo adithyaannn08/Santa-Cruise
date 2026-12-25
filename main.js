@@ -1,11 +1,11 @@
 import init,{Game} from './pkg/santa_cruise.js?v=15';
 import {fallbackModels,loadModels} from './js/models.js?v=11';
-import {createScene} from './js/scene.js?v=15';
+import {createScene} from './js/scene.js?v=17';
 import {createEffects} from './js/effects.js?v=6';
 import {Audio} from './js/audio.js?v=14';
 import {createNowPlaying} from './js/now-playing.js';
 import {createHud} from './js/hud.js?v=9';
-import {createTimingGuide} from './js/timing.js?v=15';
+import {createTimingGuide} from './js/timing.js?v=17';
 import {bindInput} from './js/input.js?v=11';
 import {createKeyBindings} from './js/key-bindings.js';
 import {analyzeSong} from './js/song-analysis.js';
@@ -28,6 +28,7 @@ document.querySelectorAll('[data-volume]').forEach(input=>{
 });
 let game, view, fx, state='loading', auto=false, last=0, elapsed=0, fps=60;
 let beatOrigin=0, flightDistance=0, distancePerBeat=1;
+const housePositions=new Map();
 const difficulty=$('#difficulty');
 const songInput=$('#adaptive-song'), songStatus=$('#adaptive-status'), playlistButton=$('#default-playlist');
 let analyzingSong=false;
@@ -96,7 +97,7 @@ function pause(){
 }
 function resetRun(){
   beatOrigin=Math.floor(audio.player?.beatPosition().beat ?? 0);
-  game.reset();flightDistance=0;distancePerBeat=1;audio.seek(0);
+  game.reset();flightDistance=0;distancePerBeat=1;housePositions.clear();audio.seek(0);
 }
 function restartRun(){
   if(!game)return;
@@ -153,8 +154,17 @@ function frame(now){
   // Only music tempo changes house spacing. Combo speed moves the terrain independently.
   const targetSpacing=audio.player?.active?(100/60)/game.beat_rate:1;
   distancePerBeat+=(targetSpacing-distancePerBeat)*(1-Math.exp(-dt*4));
-  view.sync(houses,game.beat,elapsed,distancePerBeat);
-  if(state==='playing')timingGuide(houses,game.beat,distancePerBeat);
+  const activeHouses=new Set();
+  for(let i=0;i<houses.length;i+=4){
+    const id=houses[i];
+    activeHouses.add(id);
+    if(!housePositions.has(id)){
+      housePositions.set(id,flightDistance+(houses[i+2]-game.beat)*distancePerBeat);
+    }
+  }
+  for(const id of housePositions.keys())if(!activeHouses.has(id))housePositions.delete(id);
+  view.sync(houses,game.beat,elapsed,housePositions,flightDistance);
+  if(state==='playing')timingGuide(houses,housePositions,flightDistance);
   audio.updateRefill(game.refill);
   view.update(flightDistance,game.ammo,game.wobble,elapsed,game.refill);
   if(state==='playing')fx.update(dt);
