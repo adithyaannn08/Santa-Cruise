@@ -1,5 +1,5 @@
 import init,{Game} from './pkg/santa_cruise.js';
-import {fallbackModels,loadModels} from './js/models.js?v=9';
+import {fallbackModels,loadModels} from './js/models.js?v=10';
 import {createScene} from './js/scene.js?v=9';
 import {createEffects} from './js/effects.js?v=6';
 import {Audio} from './js/audio.js?v=6';

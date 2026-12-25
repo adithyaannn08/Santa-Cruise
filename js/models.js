@@ -130,7 +130,8 @@ export async function loadModels(onUpdate) {
   await Promise.all(Object.entries({houses:'house',trees:'trees',sleigh:'sleigh',elf:'elf'})
     .map(async ([key,file])=>{
       try {
-        const gltf=await loader.loadAsync('models/'+file+'.glb');
+        const asset=(file==='house'||file==='sleigh')?file+'-web':file;
+        const gltf=await loader.loadAsync(new URL('../models/'+asset+'.glb',import.meta.url).href);
         gltf.scene.updateMatrixWorld(true);
         onUpdate(key,prepare[key](gltf));
       }catch(e){console.warn('Could not load '+file+' model; keeping fallback',e);}
