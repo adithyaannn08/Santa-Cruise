@@ -110,7 +110,7 @@
     document.querySelector('#loading-status').textContent=message;
     retry.hidden=false;
   };
-  import('./main.js?v=15').catch(error=>{
+  import('./main.js?v=16').catch(error=>{
     console.error(error);
     if (document.querySelector('#loading-retry').hidden) window.showLoadingError();
 

@@ -150,8 +150,8 @@ function frame(now){
     processEvents();
   }
   const houses=game.houses();
-  // Convert beats to travel distance so slower songs space houses farther apart.
-  const targetSpacing=game.speed*(100/60)/game.beat_rate;
+  // Only music tempo changes house spacing. Combo speed moves the terrain independently.
+  const targetSpacing=audio.player?.active?(100/60)/game.beat_rate:1;
   distancePerBeat+=(targetSpacing-distancePerBeat)*(1-Math.exp(-dt*4));
   view.sync(houses,game.beat,elapsed,distancePerBeat);
   if(state==='playing')timingGuide(houses,game.beat,distancePerBeat);
