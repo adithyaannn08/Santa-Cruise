@@ -195,8 +195,11 @@ export function createScene(container,models) {
     obj.position.copy(p); obj.quaternion.setFromUnitVectors(up,p.clone().normalize());
     obj.rotateY(theta);
   }
+  const forest=new T.Group();world.add(forest);
+  function plantTrees(treeModels){
+  for(const child of [...forest.children]){forest.remove(child);child.dispose?.();}
   const dummy=new T.Object3D();
-  if(models.trees.length){
+  if(treeModels.length){
     const sectors=new Map();
     for(let i=0;i<340;i++){
       const side=random()<.5?-1:1;
@@ -204,7 +207,7 @@ export function createScene(container,models) {
       const p=new T.Vector3(...surface(phi,theta,C.radius-.04));
       const q=new T.Quaternion().setFromUnitVectors(up,p.clone().normalize());
       q.multiply(new T.Quaternion().setFromAxisAngle(up,random()*Math.PI*2));
-      const type=Math.floor(random()*models.trees.length), sector=Math.floor((theta+Math.PI)/(Math.PI/6));
+      const type=Math.floor(random()*treeModels.length), sector=Math.floor((theta+Math.PI)/(Math.PI/6));
       const key=type+':'+sector;
       if(!sectors.has(key))sectors.set(key,{type,matrices:[]});
       dummy.position.copy(p);dummy.quaternion.copy(q);
@@ -217,7 +220,7 @@ export function createScene(container,models) {
     for(const phi of [-.42,-.21,0,.21,.42])for(let i=0;i<40;i++){
       const theta=-Math.PI+(i+.15+random()*.55)*Math.PI*2/40;
       const p=new T.Vector3(...surface(phi+(random()-.5)*.025,theta,C.radius-.04));
-      const type=Math.floor(random()*models.trees.length);
+      const type=Math.floor(random()*treeModels.length);
       const sector=Math.floor((theta+Math.PI)/(Math.PI/6));
       const key=type+':'+sector;
       if(!sectors.has(key))sectors.set(key,{type,matrices:[]});
@@ -229,12 +232,12 @@ export function createScene(container,models) {
       sectors.get(key).matrices.push(dummy.matrix.clone());
     }
     for(const {type,matrices} of sectors.values()){
-      models.trees[type].traverse(part=>{
+      treeModels[type].traverse(part=>{
         if(!part.isMesh)return;
         const inst=new T.InstancedMesh(part.geometry,part.material,matrices.length);
         matrices.forEach((m,i)=>inst.setMatrixAt(i,m));
         inst.castShadow=true;inst.receiveShadow=true;
-        inst.computeBoundingSphere();world.add(inst);
+        inst.computeBoundingSphere();forest.add(inst);
       });
     }
   } else {
@@ -246,8 +249,10 @@ export function createScene(container,models) {
       dummy.quaternion.setFromUnitVectors(up,p.clone().normalize());dummy.scale.set(.65,1.8,.65);
       dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix);
     }
-    trees.castShadow=true;trees.receiveShadow=true;world.add(trees);
+    trees.castShadow=true;trees.receiveShadow=true;forest.add(trees);
   }
+  }
+  plantTrees(models.trees);
   const cloudCanvas=document.createElement('canvas');cloudCanvas.width=cloudCanvas.height=128;
   const cloudCtx=cloudCanvas.getContext('2d'), pixels=cloudCtx.createImageData(128,128);
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
@@ -262,7 +267,9 @@ export function createScene(container,models) {
   const deliveryLight=new T.PointLight(0xffffff,0,9,2);scene.add(deliveryLight);
   const pool=[];
   function houseEntry(lane) {
-    const g=new T.Group(); g.add(shadowModel(models.houses[lane].clone(true)));
+    const g=new T.Group();
+    let houseModel=shadowModel(models.houses[lane].clone(true));
+    g.add(houseModel);
     const smokeGeo=new T.BufferGeometry(), arr=new Float32Array(32*3);
     smokeGeo.setAttribute('position',new T.BufferAttribute(arr,3));
     const smoke=new T.Points(smokeGeo,new T.PointsMaterial({color:chimneySmokeColor(lane),map:cloudMap,size:1.0,transparent:true,opacity:.82,depthWrite:false}));
@@ -290,8 +297,28 @@ export function createScene(container,models) {
       if(!o.material)return;
       o.material=Array.isArray(o.material)?o.material.map(ownMaterial):ownMaterial(o.material);
     });
+    function replaceHouse(source,alpha){
+      const oldMaterials=new Set();
+      houseModel.traverse(o=>{
+        if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])oldMaterials.add(m);
+      });
+      g.remove(houseModel);
+      for(let i=fadeMaterials.length-1;i>=0;i--){
+        if(oldMaterials.has(fadeMaterials[i].mat))fadeMaterials.splice(i,1);
+      }
+      for(const [original,copy] of copies)if(oldMaterials.has(copy)){copies.delete(original);copy.dispose();}
+      houseModel=shadowModel(source.clone(true));
+      houseModel.traverse(o=>{
+        if(o.material)o.material=Array.isArray(o.material)?o.material.map(ownMaterial):ownMaterial(o.material);
+      });
+      for(const f of fadeMaterials){
+        f.mat.opacity=f.opacity*alpha;f.mat.transparent=f.transparent||alpha<1;
+        f.mat.depthWrite=alpha===1?f.depthWrite:false;f.mat.needsUpdate=true;
+      }
+      g.add(houseModel);
+    }
     scene.add(g);g.visible=false;
-    return {g,smoke,lane,id:-1,fadeMaterials,alpha:1,spawnTime:0};
+    return {g,smoke,lane,id:-1,fadeMaterials,replaceHouse,alpha:1,spawnTime:0};
   }
   for(let lane=0;lane<4;lane++) for(let i=0;i<5;i++) pool.push(houseEntry(lane));
   const strikeRings=C.lanes.map((phi,lane)=>{
@@ -305,7 +332,7 @@ export function createScene(container,models) {
     return ring;
   });
   const sleigh=new T.Group(); scene.add(sleigh);
-  const model=shadowModel(models.sleigh.clone(true)); sleigh.add(model);
+  let sleighModel=shadowModel(models.sleigh.clone(true)); sleigh.add(sleighModel);
   const s=shadowModel(santa()); s.position.set(0,1.1,-.28); sleigh.add(s); sleigh.scale.setScalar(.72);
   sleigh.position.set(0,46.2,1.1);
   const gifts=[];
@@ -321,11 +348,12 @@ export function createScene(container,models) {
     scene.add(rod(V(side*.20,46.5,.3),V(side*(1.05+row*.16),46.7,-3.8-row*2.0),.023,0xffc45c,0x70430d));
   }
   const courier=new T.Group();scene.add(courier);courier.visible=false;
-  if(models.elf)courier.add(models.elf.clone(true));
+  let elfVisual=new T.Group();courier.add(elfVisual);
+  if(models.elf)elfVisual.add(models.elf.clone(true));
   else {
-    courier.add(ball(0x26824c,0,.64,0,.32,.45,.23),ball(0xf5b28c,0,1.13,.03,.25,.27,.23));
-    courier.add(shape(cone,0x28864c,0,1.43,0,.26,.37,.26),ball(0xffe0ab,0,1.63,0,.08,.08,.08));
-    for(const side of [-1,1])courier.add(rod(V(side*.13,.42,0),V(side*.15,.07,.04),.11,0x74452b));
+    elfVisual.add(ball(0x26824c,0,.64,0,.32,.45,.23),ball(0xf5b28c,0,1.13,.03,.25,.27,.23));
+    elfVisual.add(shape(cone,0x28864c,0,1.43,0,.26,.37,.26),ball(0xffe0ab,0,1.63,0,.08,.08,.08));
+    for(const side of [-1,1])elfVisual.add(rod(V(side*.13,.42,0),V(side*.15,.07,.04),.11,0x74452b));
   }
   // Jetpack and paired exhaust emitters travel with the courier.
   courier.add(block(0x71482d,0,.69,-.23,.43,.53,.23));
@@ -520,7 +548,17 @@ export function createScene(container,models) {
     for(const p of pool) if(!active.has(p)){p.g.visible=false;p.id=-1;}
   }
   positionCamera();
-  return {scene,camera,renderer,update,sync,crate};
+  function setModels(key,value){
+    models[key]=value;
+    if(key==='houses')for(const entry of pool)entry.replaceHouse(value[entry.lane],entry.alpha);
+    else if(key==='trees')plantTrees(value);
+    else if(key==='sleigh'){
+      sleigh.remove(sleighModel);sleighModel=shadowModel(value.clone(true));sleigh.add(sleighModel);
+    }else if(key==='elf'){
+      courier.remove(elfVisual);elfVisual=shadowModel(value.clone(true));courier.add(elfVisual);
+    }
+  }
+  return {scene,camera,renderer,update,sync,crate,setModels};
 }
 
 

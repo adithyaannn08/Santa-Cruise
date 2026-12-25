@@ -53,61 +53,7 @@ function fallbackSleigh() {
   for(const x of [-0.75,0.75]) g.add(block(0xffbb45,x,0.12,0,0.12,0.12,3));
   return g;
 }
-export async function loadModels() {
-  const loader=new GLTFLoader();
-  // Start the large downloads together. A slow or unavailable model must
-  // never prevent the game from starting with its fallback geometry.
-  const assets={};
-  for(const name of ['house','trees','sleigh','elf']){
-    const path='models/'+name+'.glb';
-    let timer;
-    assets[path]=Promise.race([
-      loader.loadAsync(path),
-      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Model load timed out: '+path)),12000);})
-    ]).finally(()=>clearTimeout(timer));
-    // Attach a rejection handler immediately while the other models load.
-    assets[path].catch(()=>{});
-  }
-  async function load(path,spec,fallback) {
-    try { return batchStatic(normalize((await assets[path]).scene,spec)); }
-    catch(e) { console.warn('Model unavailable, using primitives',path,e); return normalize(fallback(),spec); }
-  }
-  let house, trees=[];
-  try {
-    const gltf=await assets['models/house.glb'];
-    gltf.scene.updateMatrixWorld(true);
-    house=batchStatic(normalize(gltf.scene,C.house));
-  } catch(e) {
-    console.warn('House model unavailable, using primitives',e);
-    house=normalize(fallbackHouse(),C.house);
-  }
-  try {
-    const pack=await assets['models/trees.glb'];pack.scene.updateMatrixWorld(true);
-    for(const i of [1,2,8,9]){
-      const node=pack.scene.getObjectByName('_'+i+'_tree');
-      if(!node)continue;
-      const copy=node.clone(true);copy.matrixAutoUpdate=false;copy.matrix.copy(node.matrixWorld);
-      const group=new T.Group();group.add(copy);
-      trees.push(batchStatic(normalize(group,{size:2.2,scale:1,rotationOffset:0,positionOffset:[0,0,0]})));
-    }
-  }catch(e){console.warn('Tree pack unavailable',e);}
-  for(const tree of trees)tree.traverse(part=>{
-    if(!part.isMesh)return;
-    const mat=part.material.clone();
-    mat.onBeforeCompile=shader=>{
-      shader.vertexShader=shader.vertexShader.replace('#include <common>',
-        '#include <common>\nvarying float vTreeUp;')
-        .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvTreeUp=normal.y;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
-        '#include <common>\nvarying float vTreeUp;')
-        .replace('#include <color_fragment>','#include <color_fragment>\nfloat snowCover=smoothstep(.46,.82,vTreeUp)*.72; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.88,.96),snowCover);');
-    };
-    part.material=mat;
-  });
-  const sleigh=await load('models/sleigh.glb',C.sleigh,fallbackSleigh);
-  let elf=null;
-  try{elf=batchStatic(normalize((await assets['models/elf.glb']).scene,C.elf));}
-  catch(e){console.warn('Elf model unavailable',e);}
+function houseVariants(house) {
   let found=false; const names=new Set();
   house.userData.names?.forEach(n=>names.add(n));
   house.traverse(o=>{
@@ -138,7 +84,57 @@ export async function loadModels() {
     }
     return copy;
   });
-  return {houses:variants,sleigh,trees,elf};
+  return variants;
+}
+function prepareTrees(pack) {
+  const trees=[];
+  try {
+    pack.scene.updateMatrixWorld(true);
+    for(const i of [1,2,8,9]){
+      const node=pack.scene.getObjectByName('_'+i+'_tree');
+      if(!node)continue;
+      const copy=node.clone(true);copy.matrixAutoUpdate=false;copy.matrix.copy(node.matrixWorld);
+      const group=new T.Group();group.add(copy);
+      trees.push(batchStatic(normalize(group,{size:2.2,scale:1,rotationOffset:0,positionOffset:[0,0,0]})));
+    }
+  }catch(e){console.warn('Tree pack unavailable',e);}
+  for(const tree of trees)tree.traverse(part=>{
+    if(!part.isMesh)return;
+    const mat=part.material.clone();
+    mat.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <common>',
+        '#include <common>\nvarying float vTreeUp;')
+        .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvTreeUp=normal.y;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
+        '#include <common>\nvarying float vTreeUp;')
+        .replace('#include <color_fragment>','#include <color_fragment>\nfloat snowCover=smoothstep(.46,.82,vTreeUp)*.72; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.88,.96),snowCover);');
+    };
+    part.material=mat;
+  });
+  return trees;
+}
+export function fallbackModels() {
+  return {
+    houses:houseVariants(normalize(fallbackHouse(),C.house)),
+    sleigh:normalize(fallbackSleigh(),C.sleigh),trees:[],elf:null
+  };
+}
+export async function loadModels(onUpdate) {
+  const loader=new GLTFLoader();
+  const prepare={
+    houses:g=>houseVariants(batchStatic(normalize(g.scene,C.house))),
+    trees:g=>prepareTrees(g),
+    sleigh:g=>batchStatic(normalize(g.scene,C.sleigh)),
+    elf:g=>batchStatic(normalize(g.scene,C.elf))
+  };
+  await Promise.all(Object.entries({houses:'house',trees:'trees',sleigh:'sleigh',elf:'elf'})
+    .map(async ([key,file])=>{
+      try {
+        const gltf=await loader.loadAsync('models/'+file+'.glb');
+        gltf.scene.updateMatrixWorld(true);
+        onUpdate(key,prepare[key](gltf));
+      }catch(e){console.warn('Could not load '+file+' model; keeping fallback',e);}
+    }));
 }
 export function makeGift(color=0xe94b48) {
   const g=new T.Group();

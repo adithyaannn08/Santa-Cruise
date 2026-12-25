@@ -1,6 +1,6 @@
 import init,{Game} from './pkg/santa_cruise.js';
-import {loadModels} from './js/models.js?v=8';
-import {createScene} from './js/scene.js?v=8';
+import {fallbackModels,loadModels} from './js/models.js?v=9';
+import {createScene} from './js/scene.js?v=9';
 import {createEffects} from './js/effects.js?v=6';
 import {Audio} from './js/audio.js?v=6';
 import {createNowPlaying} from './js/now-playing.js';
@@ -118,11 +118,19 @@ try{
     })]);
   }finally{clearTimeout(initTimer);}
   game=new Game(13);
-  primary.textContent='Loading village models…';
-  const models=await loadModels();
-  view=createScene($('#world'),models);
+  view=createScene($('#world'),fallbackModels());
   fx=createEffects(view.scene,view.camera,$('#overlay-effects'),()=>audio.boxDrop());
   primary.disabled=false;menuState('ready');requestAnimationFrame(frame);
+  const assetStatus=$('#asset-status');
+  let loaded=0;
+  assetStatus.hidden=false;assetStatus.textContent='Loading detailed models · 0 / 4';
+  loadModels((key,value)=>{
+    view.setModels(key,value);
+    loaded++;assetStatus.textContent='Loading detailed models · '+loaded+' / 4';
+  }).finally(()=>{
+    if(loaded===4)assetStatus.hidden=true;
+    else assetStatus.textContent='Some detailed models could not load. Refresh to retry.';
+  });
   // The CSS readout is ready immediately. Render the optional 3D tubes later.
   setTimeout(()=>hud.loadDetails(),1500);
 }catch(e){

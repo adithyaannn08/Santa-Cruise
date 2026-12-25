@@ -43,6 +43,7 @@
     <h1 id="menu-title">Santa Cruise</h1>
     <p id="menu-copy">Deliver gifts across a snow-covered world. Match each colored tile to the bright line, then press its matching lane.</p>
     <button id="primary" disabled>Loading village…</button>
+    <small id="asset-status" role="status" hidden></small>
     <button id="restart" class="secondary" hidden>Restart run</button>
     <button id="main-menu" class="secondary" hidden>Main menu</button>
     <label class="music-option" for="auto-play">
@@ -69,7 +70,7 @@
 <div id="debug" hidden></div>
 <div id="error" role="alert" hidden></div>
 <script type="module">
-  import('./main.js?v=8').catch(error=>{
+  import('./main.js?v=9').catch(error=>{
     console.error(error);
     document.querySelector('#primary').textContent='Unable to load';
     const message=document.querySelector('#error');
